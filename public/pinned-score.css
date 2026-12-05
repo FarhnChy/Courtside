@@ -12,7 +12,7 @@
 .pin-actions { margin-top:12px; }
 .pin-desktop { margin:0; background:#101a2a; }
 .pin-desktop .pinned-score { position:static; width:100%; min-height:100vh; border-radius:0; box-shadow:none; }
-@media(max-width:600px) { .brand-wordmark { font-size:17px; } .brand-wordmark small { display:none; } .brand-logo-link { display:flex; width:auto; } .brand-logo-image { width:32px; } .pinned-score { bottom:12px; right:12px; } }
+@media(max-width:600px) { .pinned-score { bottom:12px; right:12px; } }
 
 .pin-identity { display:flex; align-items:center; gap:10px; }
 .pin-identity img { object-fit:contain; flex-shrink:0; }

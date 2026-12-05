@@ -57,11 +57,13 @@ button { font: inherit; color: inherit; }
 }
 
 .brand-logo-link {
-  display: grid;
-  place-items: center;
-  width: 112px;
-  height: 74px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
   border-radius: 12px;
+  color: var(--text);
+  text-decoration: none;
 }
 
 .brand-logo-link:focus-visible {
@@ -71,10 +73,13 @@ button { font: inherit; color: inherit; }
 
 .brand-logo-image {
   display: block;
-  width: 108px;
+  width: 40px;
   height: auto;
-  object-fit: contain;
-  filter: drop-shadow(0 5px 10px rgba(255,125,35,.16));
+}
+
+.brand-wordmark {
+  font-size: 16px;
+  font-weight: 700;
 }
 
 .brand-account {
@@ -98,10 +103,8 @@ button { font: inherit; color: inherit; }
 
 .account-logo-image {
   display: block;
-  max-width: 100%;
-  max-height: 100%;
-  object-fit: contain;
-  filter: drop-shadow(0 4px 8px rgba(255,125,35,.16));
+  width: 28px;
+  height: 28px;
 }
 
 .account-avatar-image {
@@ -1102,8 +1105,9 @@ footer span { font: 400 10px 'DM Sans'; }
 @media (max-width: 850px) {
   .topbar { height: 78px; padding: 0 16px; }
   .brand { margin-right: 12px; }
-  .brand-logo-link { width: 84px; height: 66px; }
-  .brand-logo-image { width: 82px; }
+  .brand-logo-link { justify-content: center; min-width: 44px; }
+  .brand-logo-image { width: 36px; }
+  .brand-wordmark { display: none; }
   nav { gap: 12px; }
   .top-actions {
     display: flex;
