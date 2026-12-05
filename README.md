@@ -40,8 +40,8 @@ Games are scored using NBA box-score statistics. Leagues are stored on the serve
 - **Scores and games:** See the daily scoreboard, box scores, team statistics, play-by-play, and recaps. You can pin a game so its score stays visible while you browse.
 - **Schedule:** Filter games by date, team, or status and see listed TV and streaming broadcasts when the feed provides them.
 - **Teams and players:** Browse standings, rosters, player profiles, injuries, and team news. Choose a favorite team to see its upcoming games and updates on the home page.
-- **Moves and free agents:** Follow trades, signings, and other transactions, with links to their sources. Browse free agents, contracts, payrolls, and salary-cap information.
-- **Race center:** See conference standings and a dated MVP ladder snapshot. The MVP order is an editorial ranking, not a prediction of who will win.
+- **Moves and free agents:** Browse official transactions, reports and commentary, and fantasy articles. Sort the free-agent table by per-game stats in either direction.
+- **Awards:** Read the latest available NBA.com MVP and Rookie ladders. The Most Improved watch tracks growth in points per game since last season.
 
 ![Courtside free-agent tracker with player filters, availability, and season statistics](docs/screenshots/readme-desktop.webp)
 

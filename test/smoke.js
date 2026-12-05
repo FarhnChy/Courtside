@@ -18,12 +18,12 @@ for (const id of ['userHubButton','brandAccountImage','hubProfilePreview','hubPr
 assert.equal(html.includes('id="fantasyHubButton"'), true, 'fantasy should have a dashboard entry point');
 const fantasyHtml = fs.readFileSync(path.join(root, 'public/fantasy.html'), 'utf8');
 for (const id of ['createLeague', 'joinLeague', 'recoverTeam', 'leagueView']) assert.equal(fantasyHtml.includes(`id="${id}"`), true, `fantasy should include ${id}`);
-for (const label of ['Scores', 'Schedule', 'Standings', 'Futures', 'gameCenter']) {
+for (const label of ['Scores', 'Schedule', 'Standings', 'Awards', 'gameCenter']) {
   assert.match(html, new RegExp(label), `app should include ${label}`);
 }
 assert.equal(html.includes('id="predict"'), true, 'app should still include the playoff predictor view');
 assert.equal(html.includes('id="openBracketTool"'), true, 'profile should open the playoff predictor');
-assert.equal(html.includes('Offseason moves tracker'), true, 'moves tab should present the offseason moves tracker');
+assert.match(html, /<h1>Moves Tracker<\/h1>/, 'moves tab should have one tracker heading');
 
 const serverSource = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
 assert.equal(serverSource.includes('/api/scoreboard'), true, 'server should expose the live scoreboard adapter');
@@ -70,8 +70,8 @@ assert.equal(appSource.includes('selectScoreDate'), true, 'scoreboard dates shou
 assert.equal(appSource.includes('player.headshot'), true, 'game leaders should render available player photos');
 assert.equal(appSource.includes('NBA season history'), true, 'player profiles should include career season tables');
 assert.equal(appSource.includes('Career accolades'), true, 'player profiles should include awards and honors');
-assert.equal(appSource.includes("picker.showPicker()"), true, 'calendar button should explicitly open one date picker');
-for (const feature of ['loadScheduleWindow','scheduleMarker','/api/schedule?start=']) assert.equal(appSource.includes(feature), true, `calendar should include ${feature}`);
+assert.match(appSource, /bindHeaderPopover\(document\.querySelector\('#calendarButton'\)/, 'the calendar button should open the custom date picker');
+assert.equal(appSource.includes('scheduleMarker'), false, 'calendar dates should omit game counts');
 for (const feature of ['loadScheduleHub','scheduleStatusLabel','schedule-date-jump','scheduleView']) assert.equal(appSource.includes(feature) || html.includes(feature), true, `schedule hub should include ${feature}`);
 assert.equal(appSource.includes('win-arrow'), false, 'final score cards should not use a winner arrow');
 assert.equal(appSource.includes('winning-score'), true, 'final game details should emphasize the winning score');
@@ -90,13 +90,13 @@ assert.equal(appSource.includes('data-score-team'), true, 'score-card logos shou
 assert.equal(appSource.includes('data-summary-team'), true, 'expanded game logos should open team rosters');
 assert.equal(appSource.includes('data-free-agent-id'), true, 'free-agent players should open detailed profiles');
 assert.equal(appSource.includes('profileFallbackStats'), true, 'free-agent profiles should fall back to tracker stats');
-assert.equal(appSource.includes('injury-toggle'), true, 'injury cards should expose compact expandable details');
+assert.match(appSource, /<details class="injury-entry">\s*<summary class="injury-player-row">/, 'injury rows should open their details through the player name');
 assert.equal(appSource.includes('playoff-bracket-layout'), true, 'custom bracket should show East and West around the Finals');
 assert.equal(appSource.includes('round-connector'), true, 'custom bracket should render real bracket connector lines');
 assert.equal(appSource.includes('id="contractSeason"'), true, 'team finances should allow contract-season selection');
 for (const feature of ['syncFinanceTeam','syncRosterTeam','data-abbreviation']) assert.equal(appSource.includes(feature), true, `team and finance selectors should share ${feature}`);
 assert.equal(appSource.includes('I want to see projected cap holds'), true, 'cap holds should remain optional until requested');
-for (const feature of ['renderFavoriteDashboard','renderTeamDashboard','comparisonState','openTransactionDetail','best-available-rank','fetchApi']) assert.equal(appSource.includes(feature), true, `app should include ${feature}`);
+for (const feature of ['renderFavoriteDashboard','renderTeamDashboard','comparisonState','openTransactionDetail','data-free-agent-sort','fetchApi']) assert.equal(appSource.includes(feature), true, `app should include ${feature}`);
 for (const feature of ['loadingState','errorState','data-clear-free-agents','data-empty-view']) assert.equal(appSource.includes(feature), true, `loading and empty states should include ${feature}`);
 for (const feature of ['loadShamsUpdates','shamsUpdateList','/api/shams-updates']) assert.equal(appSource.includes(feature) || html.includes(feature), true, `Shams/ESPN update feed should include ${feature}`);
 for (const feature of ['bracketState','conferenceBracket','7–8 game','9–10 game','For No. 8 seed','nba-final']) assert.equal(appSource.includes(feature), true, `custom playoff bracket should include ${feature}`);
@@ -113,8 +113,8 @@ assert.equal(appSource.includes('coaching-grid'), true, 'team pages should rende
 assert.equal(html.includes('id="calendarDate"'), true, 'date strip should include a calendar picker');
 assert.match(html, /<a class="brand-logo-link"[^>]*>\s*<img class="brand-logo-image" src="courtside-mark\.svg"[^>]*>\s*<span class="brand-wordmark">Courtside<\/span>\s*<\/a>/, 'home link should use the Courtside mark and wordmark');
 assert.equal(html.includes('<title>Courtside</title>'), true);
-assert.equal(html.includes('AWARDS & CONFERENCE STANDINGS'), true, 'race center should identify standings and awards');
-for (const feature of ['Rankings and standings, not odds','Current leaders','mvpLadderSnapshot']) assert.equal(appSource.includes(feature), true, `race center should include ${feature}`);
+assert.match(html, /data-view="futures">Awards<\/button>/, 'the awards tab should use its public label');
+assert.match(appSource, /fetchApi\('\/api\/awards'\)/, 'the awards tab should request current ladders');
 assert.equal(html.includes('Boston Celtics'), false, 'published playoff UI should not hard-code Boston as the favorite');
 
 console.log('✓ App shell, assets, and core product surfaces verified');

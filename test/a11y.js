@@ -6,12 +6,12 @@ const root = path.join(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
 const appSource = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
 
-for (const dialog of ['searchDialog', 'comparisonDialog', 'transactionDialog', 'userHubDialog', 'playerDialog']) {
+for (const dialog of ['searchDialog', 'calendarDate', 'welcomeDialog', 'comparisonDialog', 'transactionDialog', 'userHubDialog', 'playerDialog']) {
   const pattern = new RegExp(`<dialog[^>]+id="${dialog}"[^>]+aria-labelledby="[^"]+"`);
   assert.match(html, pattern, `${dialog} should expose an accessible title`);
 }
 
-for (const id of ['calendarDate', 'teamPicker', 'scheduleStart', 'scheduleRange', 'scheduleTeam', 'scheduleStatus', 'profileImageInput', 'transactionTeam', 'transactionType', 'capSeason', 'freeAgentSearch']) {
+for (const id of ['globalSearchInput', 'teamPicker', 'scheduleStart', 'scheduleRange', 'scheduleTeam', 'scheduleStatus', 'profileImageInput', 'transactionTeam', 'transactionType', 'capSeason', 'freeAgentSearch']) {
   const pattern = new RegExp(`<(?:input|select)[^>]+id="${id}"[^>]+(?:aria-label|placeholder)=`);
   assert.match(html, pattern, `${id} should be labeled or clearly named`);
 }

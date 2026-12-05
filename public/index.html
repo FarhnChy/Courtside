@@ -18,7 +18,7 @@
 <body>
   <header class="topbar">
     <div class="brand"><a class="brand-logo-link" href="#fantasy" aria-label="Courtside home"><img class="brand-logo-image" src="courtside-mark.svg" alt=""><span class="brand-wordmark">Courtside</span></a></div>
-    <div class="global-search"><button id="searchButton" aria-label="Search Courtside">⌕ <span>Search</span></button></div>
+    <div class="global-search"><button id="searchButton" aria-label="Search Courtside" aria-haspopup="dialog" aria-controls="searchDialog" aria-expanded="false">⌕ <span>Search</span></button></div>
     <nav id="nav" aria-label="Main navigation">
       <button class="active" data-view="fantasyImpact">Fantasy impact</button>
       <button data-view="scores">Scores</button>
@@ -28,7 +28,7 @@
       <button data-view="injuriesView">Injuries</button>
       <button data-view="transactionsView">Moves Tracker</button>
       <button data-view="freeAgentsView">Free Agents</button>
-      <button data-view="futures">Futures</button>
+      <button data-view="futures">Awards</button>
     </nav>
     <div class="top-actions"><button class="fantasy-home" id="fantasyHubButton" title="Open fantasy team" aria-label="Open fantasy team">Fantasy</button><button class="live-home" id="liveHome" title="Go to today's scores"><span class="live-dot"></span> LIVE</button><button class="brand-account top-account" id="userHubButton" aria-label="Open account and preferences" title="Account and preferences"><img class="account-logo-image" src="courtside-icon.svg" alt="" aria-hidden="true"><img class="account-avatar-image" id="brandAccountImage" alt=""></button></div>
   </header>
@@ -37,13 +37,13 @@
     <section class="date-strip">
       <button class="arrow" id="prevDay">‹</button>
       <div class="dates" id="dates"></div>
-      <button class="calendar-picker" id="calendarButton" type="button" title="Choose a date" aria-label="Open calendar">▦</button><input class="calendar-input" id="calendarDate" type="date" aria-label="Choose scoreboard date">
+      <button class="calendar-picker" id="calendarButton" type="button" aria-label="Open calendar" aria-haspopup="dialog" aria-controls="calendarDate" aria-expanded="false">▦</button>
       <button class="arrow" id="nextDay">›</button>
     </section>
 
     <section id="fantasyImpact" class="view active-view">
-      <div class="section-heading"><div><p class="eyebrow">YOUR FANTASY EDGE</p><h1>Fantasy impact</h1><p class="muted">Turn NBA availability and upcoming games into decisions for your roster.</p></div><button class="refresh-button" id="refreshImpact" type="button">Refresh</button></div>
-      <section class="panel impact-intro"><h2>Find the news that affects your lineup</h2><p>Review availability, check the next seven days, then explore same-position teammates. Confirm their rotation role and availability in your league before making a move.</p><p class="muted" id="impactSources" role="status">Loading injury and schedule data...</p></section>
+      <div class="section-heading"><div><h1>Fantasy impact</h1></div><button class="refresh-button" id="refreshImpact" type="button">Refresh</button></div>
+      <p class="muted impact-feed-status" id="impactSources" role="status">Loading injuries and schedules…</p>
       <section class="panel impact-intro" id="impactDemo" hidden>
         <h2>Sample-data demo</h2>
         <details><summary>Walk through an injury and compare two players</summary><p>Find Alex Morgan, check Boston's upcoming games, then explore possible replacements. Add Jordan Reed and Casey Brooks to the comparison and select <strong>Compare</strong>.</p></details>
@@ -61,7 +61,7 @@
 
     <section id="scores" class="view">
       <section id="favoriteDashboard" class="favorite-dashboard" hidden></section>
-      <div class="section-heading"><div><p class="eyebrow">NBA GAME CENTER</p><h1>Daily games</h1></div><p class="muted" id="feedStatus" role="status" aria-live="polite">Connecting to live data…</p></div>
+      <div class="section-heading"><div><h1>Daily games</h1></div><p class="muted" id="feedStatus" role="status" aria-live="polite">Connecting to live data…</p></div>
       <div class="score-grid" id="scoreGrid"></div>
       <div class="dashboard-grid">
         <section class="panel game-center" id="gameCenter" aria-live="polite" aria-busy="false"></section>
@@ -78,7 +78,7 @@
     </section>
 
     <section id="scheduleView" class="view">
-      <div class="section-heading"><div><p class="eyebrow">RELEASED SCHEDULE</p><h1>Schedule hub</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="schedule">Refresh</button><input class="team-picker" id="scheduleStart" type="date" aria-label="Schedule start date"><select class="team-picker" id="scheduleRange" aria-label="Schedule range"><option value="7">7 days</option><option value="14">14 days</option></select><select class="team-picker" id="scheduleTeam" aria-label="Filter schedule by team"><option value="all">All teams</option></select><select class="team-picker" id="scheduleStatus" aria-label="Filter schedule by status"><option value="all">All games</option><option value="pre">Scheduled</option><option value="in">Live</option><option value="post">Final</option></select></div></div>
+      <div class="section-heading"><div><h1>Schedule hub</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="schedule">Refresh</button><input class="team-picker" id="scheduleStart" type="date" aria-label="Schedule start date"><select class="team-picker" id="scheduleRange" aria-label="Schedule range"><option value="7">7 days</option><option value="14">14 days</option></select><select class="team-picker" id="scheduleTeam" aria-label="Filter schedule by team"><option value="all">All teams</option></select><select class="team-picker" id="scheduleStatus" aria-label="Filter schedule by status"><option value="all">All games</option><option value="pre">Scheduled</option><option value="in">Live</option><option value="post">Final</option></select></div></div>
       <section class="panel schedule-panel"><p class="muted" id="scheduleTimestamp">Loading released schedule...</p><div id="scheduleHub"></div></section>
     </section>
 
@@ -88,7 +88,8 @@
     </section>
 
     <section id="teamsView" class="view">
-      <div class="section-heading"><div><p class="eyebrow">ALL 30 CLUBS</p><h1>Teams & rosters</h1></div><div class="team-view-controls"><div class="segmented" id="rosterMode"><button class="active" data-roster-mode="players">Players</button><button data-roster-mode="coaches">Coaching staff</button></div><select id="teamPicker" class="team-picker" aria-label="Select an NBA team"></select></div></div>
+      <div id="teamHero" class="roster-heading"><h1>Teams</h1></div>
+      <div class="team-view-controls team-roster-controls"><div class="segmented" id="rosterMode"><button class="active" data-roster-mode="players">Players</button><button data-roster-mode="coaches">Coaching staff</button></div><select id="teamPicker" class="team-picker" aria-label="Select an NBA team"></select></div>
       <div id="teamDashboard" class="team-dashboard"></div><section class="panel" id="rosterView"><div class="empty-state">Loading team directory…</div></section>
       <section class="team-finance-panel">
         <div class="panel-title"><div><p class="eyebrow">ROSTER ECONOMICS</p><h2>Salary cap center</h2></div><div class="transaction-filters"><button class="refresh-button" data-refresh="finance">Refresh</button><select id="capSeason" class="team-picker" aria-label="Select cap season"><option>2026-27</option><option>2025-26</option></select></div></div>
@@ -97,28 +98,62 @@
     </section>
 
     <section id="injuriesView" class="view">
-      <div class="section-heading"><div><p class="eyebrow">PLAYER AVAILABILITY</p><h1>League injury report</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="injuries">Refresh</button><p class="muted" id="injuryTimestamp">Loading updates…</p></div></div>
+      <div class="section-heading"><div><h1>League injury report</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="injuries">Refresh</button><p class="muted" id="injuryTimestamp">Loading updates…</p></div></div>
       <div id="injuryReport" class="injury-grid"><div class="panel empty-state">Loading injury reports…</div></div>
     </section>
 
     <section id="transactionsView" class="view">
-      <div class="section-heading"><div><p class="eyebrow">LEAGUE ACTIVITY</p><h1>Offseason moves tracker</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="transactions">Refresh</button><select id="transactionTeam" class="team-picker" aria-label="Filter transactions by team"><option value="all">All teams</option></select><select id="transactionType" class="team-picker" aria-label="Filter transactions by type"><option value="all">All moves</option></select></div></div>
-      <section class="panel" id="tradeTimeline" aria-label="Trade-news timeline"></section>
-      <section class="panel shams-panel"><div class="panel-title"><div><p class="eyebrow">ESPN / SHAMS WATCH</p><h2>Offseason moves tracker</h2></div><span class="pill" id="shamsPollStatus">Polling ESPN</span></div><p class="muted" id="shamsTimestamp">Searching for roster updates...</p><div id="shamsUpdateList"><div class="empty-state compact-empty">Loading ESPN updates...</div></div></section>
-      <section class="panel transaction-panel"><p class="muted" id="transactionTimestamp">Loading transactions…</p><p class="muted" id="transactionCoverage" role="status" aria-live="polite"></p><div class="transaction-filters"><input id="transactionSearch" class="team-picker" type="search" aria-label="Search all roster moves" placeholder="Search players or moves"><select id="transactionContract" class="team-picker" aria-label="Filter contract type"><option value="all">All contract types</option></select></div><div id="transactionList"></div></section>
+      <div class="section-heading"><h1>Moves Tracker</h1><button class="refresh-button" data-refresh="transactions">Refresh</button></div>
+      <div class="moves-sections segmented" role="group" aria-label="Moves Tracker sections">
+        <button type="button" data-moves-section="official" aria-pressed="true" aria-controls="officialMoves">Official moves</button>
+        <button type="button" data-moves-section="reports" aria-pressed="false" aria-controls="reportedMoves">Reports &amp; takes</button>
+        <button type="button" data-moves-section="fantasy" aria-pressed="false" aria-controls="fantasyArticles">Fantasy advice</button>
+      </div>
+      <section class="panel transaction-panel" id="officialMoves" aria-label="Official transactions and team announcements">
+        <div class="transaction-filters"><select id="transactionTeam" class="team-picker" aria-label="Filter transactions by team"><option value="all">All teams</option></select><select id="transactionType" class="team-picker" aria-label="Filter transactions by type"><option value="all">All moves</option></select><input id="transactionSearch" class="team-picker" type="search" aria-label="Search official moves" placeholder="Search players or moves"><select id="transactionContract" class="team-picker" aria-label="Filter contract type"><option value="all">All contract types</option></select></div>
+        <p class="muted" id="transactionTimestamp">Loading official moves…</p><p class="muted" id="transactionCoverage" role="status" aria-live="polite"></p><div id="transactionList"></div>
+      </section>
+      <section class="panel stories-panel" id="reportedMoves" aria-label="Reports and takes" hidden><div id="shamsUpdateList"><p>Loading reports…</p></div></section>
+      <section class="panel stories-panel" id="fantasyArticles" aria-label="Fantasy advice articles" hidden><div id="fantasyArticleList"><p>Loading fantasy advice…</p></div></section>
     </section>
 
     <section id="freeAgentsView" class="view">
-      <div class="section-heading"><div><p class="eyebrow">OFFSEASON MARKET</p><h1>Free agents</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="free-agents">Refresh</button><input id="freeAgentSearch" class="team-picker" type="search" placeholder="Search player"><select id="freeAgentPosition" class="team-picker"><option value="all">All positions</option></select><select id="freeAgentSort" class="team-picker"><option value="best">Best available</option><option value="ppg">Points</option><option value="age">Youngest</option><option value="name">Name</option></select><select id="freeAgentStatus" class="team-picker"><option value="Available">Available</option><option value="Signed">Signed</option><option value="all">All players</option></select><select id="freeAgentType" class="team-picker"><option value="all">UFA & RFA</option><option value="UFA">Unrestricted</option><option value="RFA">Restricted</option></select></div></div>
+      <div class="section-heading"><div><p class="eyebrow">OFFSEASON MARKET</p><h1>Free agents</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="free-agents">Refresh</button><input id="freeAgentSearch" class="team-picker" type="search" placeholder="Search player"><select id="freeAgentPosition" class="team-picker"><option value="all">All positions</option></select><select id="freeAgentSort" class="team-picker" aria-label="Sort free agents"><option value="best">Best available</option><option value="age">Youngest</option><option value="name">Name</option>
+<option value="ppg-desc">PPG · high to low</option><option value="ppg-asc">PPG · low to high</option>
+<option value="rpg-desc">RPG · high to low</option><option value="rpg-asc">RPG · low to high</option>
+<option value="apg-desc">APG · high to low</option><option value="apg-asc">APG · low to high</option>
+<option value="bpg-desc">BPG · high to low</option><option value="bpg-asc">BPG · low to high</option>
+<option value="spg-desc">SPG · high to low</option><option value="spg-asc">SPG · low to high</option></select><select id="freeAgentStatus" class="team-picker"><option value="Available">Available</option><option value="Signed">Signed</option><option value="all">All players</option></select><select id="freeAgentType" class="team-picker"><option value="all">UFA & RFA</option><option value="UFA">Unrestricted</option><option value="RFA">Restricted</option></select></div></div>
       <section class="panel"><p class="muted" id="freeAgentTimestamp">Loading official tracker…</p><div id="freeAgentTable"><div class="empty-state">Loading free agents…</div></div></section>
     </section>
 
     <section id="futures" class="view">
-      <div class="section-heading"><div><p class="eyebrow">AWARDS & CONFERENCE STANDINGS</p><h1>Race center</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="futures">Refresh</button></div></div>
-      <div class="futures-grid" id="futuresGrid"></div>
+      <div class="section-heading"><h1>Awards</h1><button class="refresh-button" data-refresh="futures">Refresh</button></div>
+      <div class="futures-grid" id="futuresGrid"><p class="muted">Loading award ladders…</p></div>
     </section>
   </main>
-  <dialog id="searchDialog" class="search-dialog" aria-labelledby="searchTitle"><button class="dialog-close" id="closeSearch" aria-label="Close search">×</button><h2 id="searchTitle">Search Courtside</h2><input id="globalSearchInput" type="search" placeholder="Player, team, or game" autocomplete="off"><div id="searchResults"><div class="empty-state compact-empty">Start typing to search.</div></div></dialog>
+  <dialog id="searchDialog" class="header-popover search-dialog" aria-labelledby="searchTitle">
+    <h2 id="searchTitle" class="sr-only">Search Courtside</h2>
+    <div class="search-field"><input id="globalSearchInput" type="search" aria-label="Search players, teams, or games" placeholder="Player, team, or game" autocomplete="off" autofocus><button type="button" id="closeSearch" aria-label="Close search">×</button></div>
+    <div id="searchResults" aria-live="polite"></div>
+  </dialog>
+  <dialog id="calendarDate" class="header-popover score-calendar" aria-labelledby="calendarMonth">
+    <div class="calendar-heading"><button type="button" id="previousMonth" aria-label="Previous month">‹</button><h2 id="calendarMonth" aria-live="polite"></h2><button type="button" id="nextMonth" aria-label="Next month">›</button></div>
+    <div class="calendar-grid" id="calendarDays"></div>
+    <button type="button" id="calendarToday" class="secondary-action">Today</button>
+  </dialog>
+  <dialog id="welcomeDialog" class="welcome-dialog" aria-labelledby="welcomeTitle">
+    <form id="welcomePreferences">
+      <h2 id="welcomeTitle">Make Courtside yours</h2>
+      <div class="welcome-fields">
+        <label>Favorite team<select name="team" id="welcomeTeam"><option value="">No favorite</option></select></label>
+        <label>How often do you watch?<select name="frequency"><option value="">Skip this question</option><option value="often">Most weeks</option><option value="occasionally">A few games a month</option><option value="rarely">Occasionally or just the playoffs</option></select></label>
+        <label>Play fantasy basketball?<select name="fantasy"><option value="">Skip this question</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+      </div>
+      <label class="welcome-alerts"><input name="alerts" type="checkbox"> Notify me about games and moves for my favorite team</label>
+      <div class="welcome-actions"><button type="button" class="secondary-action" id="skipWelcome">Skip</button><button type="submit" class="primary-action">Save preferences</button></div>
+    </form>
+  </dialog>
   <div id="compareTray" class="compare-tray" hidden><span id="compareCount">0 players selected</span><button id="openComparison">Compare</button><button id="clearComparison">Clear</button></div>
   <dialog id="comparisonDialog" class="player-dialog" aria-labelledby="comparisonTitle"><button class="dialog-close" id="closeComparison" aria-label="Close comparison">×</button><div id="comparisonContent"><h2 id="comparisonTitle">Player comparison</h2></div></dialog>
   <dialog id="transactionDialog" class="player-dialog transaction-dialog" aria-labelledby="transactionDialogTitle"><button class="dialog-close" id="closeTransactionDialog" aria-label="Close transaction">×</button><div id="transactionDetail"></div></dialog>

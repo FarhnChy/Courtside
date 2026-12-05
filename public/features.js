@@ -1,6 +1,6 @@
 (() => {
   const esc = escapeHtml;
-  const state = { request:0, filter:'all', games:new Map(), moves:null, team:null, polling:false };
+  const state = { request:0, games:new Map(), moves:null, team:null, polling:false };
   const stamp = value => value && Number.isFinite(Date.parse(value)) ? new Date(value).toLocaleString() : 'Time unavailable';
   const safeUrl = value => { try { const url = new URL(value); return ['https:','http:'].includes(url.protocol) ? url.href : ''; } catch (_) { return ''; } };
   const source = item => { const url = safeUrl(item.url || item.source); return url ? `<a href="${esc(url)}" target="_blank" rel="noreferrer">${esc(item.verification?.source || new URL(url).hostname)} ↗</a>` : `<span>${esc(item.verification?.source || item.source || 'Source unavailable')}</span>`; };
@@ -8,21 +8,12 @@
   const labels = { reported:'Reported / rumors', confirmed:'Confirmed moves', official:'Official announcements' };
   const entry = item => `<article class="timeline-entry"><span class="pill">${labels[status(item)]}</span><p>${esc(item.headline || item.description)}</p><small><time>${esc(stamp(item.published || item.date))}</time> · ${source(item)}</small></article>`;
   async function get(url) { try { const response = await fetchApi(url); const data = await response.json(); return {...data, stale:Boolean(data.stale) || response.headers.get('x-courtside-cache') === 'stale'}; } catch (_) { return null; } }
-  function timeline(items) {
-    const root = document.querySelector('#tradeTimeline');
-    const rows = items.filter(item => state.filter === 'all' || status(item) === state.filter).slice().sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0));
-    root.innerHTML = `<div class="panel-title"><h2>Trade-news timeline</h2></div><div class="timeline-filters" role="group" aria-label="Verification status">${Object.entries({all:'All updates',...labels}).map(([key,label])=>`<button class="secondary-action" data-timeline="${key}" aria-pressed="${state.filter===key}">${label}</button>`).join('')}</div><p class="muted">Reports may include agreements awaiting confirmation. Official status requires explicit source verification.</p><div class="timeline-scroll">${rows.map(entry).join('') || '<p class="empty-state">No updates in this category.</p>'}</div>`;
-    root.querySelectorAll('[data-timeline]').forEach(button => button.onclick=()=>{state.filter=button.dataset.timeline;timeline(items);});
-  }
   async function favorite() {
     const request = ++state.request;
     const root = document.querySelector('#favoriteDashboard');
     const team = hubState.teams.find(item => String(item.id) === String(hubState.favoriteTeam));
-    root.hidden = false;
-    if (!team) {
-      root.innerHTML='<div class="favorite-head"><div><p class="eyebrow">YOUR COURTSIDE</p><h2>One team. Everything to follow.</h2><p>Bring your next game, injuries, moves, and news home.</p></div><button class="secondary-action" id="chooseFavorite">Choose your team</button></div>';
-      root.querySelector('button').onclick=()=>document.querySelector('#userHubButton').click(); return;
-    }
+    root.hidden = !team;
+    if (!team) { root.replaceChildren(); return; }
     const urls = [`/api/schedule?start=${dateValue(new Date())}&days=14`, '/api/injuries','/api/transactions','/api/news'];
     const [schedule, injuries, moves, news] = await Promise.all(urls.map(get));
     if (request !== state.request) return;
@@ -30,9 +21,11 @@
     const next = (schedule?.days || []).flatMap(day=>day.games).filter(game=> !game.status.completed && [game.away,game.home].some(side=>String(side.id)===String(team.id))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
     const hurt = injuries?.teams?.find(item=>String(item.id)===String(team.id) || item.displayName===team.displayName)?.injuries || [];
     const reports = (news?.updates || []).filter(item=>`${item.headline} ${item.description}`.toLowerCase().includes((team.name || team.displayName).toLowerCase())).slice(0,3);
-    const card = (title, payload, content, empty) => `<article class="feed-section"><h3>${title}</h3>${payload ? `${payload.stale?'<p class="muted">Saved data · offline</p>':''}${content || `<p class="muted">${empty}</p>`}` : '<p class="muted">Temporarily unavailable. Retrying automatically.</p>'}</article>`;
-    root.innerHTML=`<div class="favorite-head"><div><p class="eyebrow">YOUR TEAM</p><h2>${esc(team.displayName)}</h2></div><button class="secondary-action" id="changeFavorite">Change team</button></div><div class="team-feed">${card('Next game',schedule,next?`<strong>${esc(next.away.abbreviation)} at ${esc(next.home.abbreviation)}</strong><p>${esc(stamp(next.date))} · ${esc(next.status.detail)}</p><button class="secondary-action" id="favoriteGame">View game</button>`:'','No game in the next 14 days of the released schedule.')}${card('Injury report',injuries,hurt.slice(0,4).map(item=>`<p><strong>${esc(item.player)}</strong> · ${esc(item.status)}</p>`).join(''),'No injuries listed.')}${card('Team moves',moves,(moves?.transactions || []).filter(matches).slice(0,3).map(entry).join(''),'No team moves listed.')}${card('Latest news',news,reports.map(entry).join(''),'No matching stories in the latest news feed.')}</div>`;
+    const card = (title, payload, content, empty, action = '') => `<article class="feed-section"><h3>${title}</h3>${payload ? `${payload.stale?'<p class="muted">Saved data · offline</p>':''}${content || `<p class="muted">${empty}</p>`}` : '<p class="muted">Temporarily unavailable. Retrying automatically.</p>'}${action}</article>`;
+    root.innerHTML=`<div class="favorite-head"><div><p class="eyebrow">YOUR TEAM</p><h2>${esc(team.displayName)}</h2></div><button class="secondary-action" id="changeFavorite">Change team</button></div><div class="team-feed">${card('Next game',schedule,next?`<strong>${esc(next.away.abbreviation)} at ${esc(next.home.abbreviation)}</strong><p>${esc(stamp(next.date))} · ${esc(next.status.detail)}</p><button class="secondary-action" id="favoriteGame">View game</button>`:'','No game in the next 14 days of the released schedule.')}${card('Injury report',injuries,hurt.slice(0,4).map(item=>`<p><strong>${esc(item.player)}</strong> · ${esc(item.status)}</p>`).join(''),'No injuries listed.', '<button type="button" class="team-summary-link" id="favoriteInjuries">View injury report <span aria-hidden="true">→</span></button>')}${card('Team moves',moves,(moves?.transactions || []).filter(matches).slice(0,3).map(entry).join(''),'No team moves listed.', '<button type="button" class="team-summary-link" id="favoriteMoves">View team moves <span aria-hidden="true">→</span></button>')}${card('Latest news',news,reports.map(entry).join(''),'No matching stories in the latest news feed.')}</div>`;
     root.querySelector('#changeFavorite').onclick=()=>document.querySelector('#userHubButton').click();
+    root.querySelector('#favoriteInjuries').onclick = () => openTeamInjuries(team);
+    root.querySelector('#favoriteMoves').onclick = () => openTeamMoves(team);
     const gameButton=root.querySelector('#favoriteGame');
     if(gameButton)gameButton.onclick=async()=>{activateView('scores');await selectScoreDate(dateValue(new Date(next.date)));const match=games.find(game=>String(game.id)===String(next.id));if(match){selected=match;renderCards();enhanceScoreCards();loadGame(match.id);}};
   }
@@ -74,8 +67,8 @@
     if(!('Notification' in window)){note.textContent='Browser notifications are unavailable in this browser.';return;}
     try {const permission=await Notification.requestPermission();note.textContent=permission==='granted'?'Notifications enabled. Choose alert types and a favorite team. Keep Courtside open for delivery.':permission==='denied'?'Notifications blocked. You can allow them in browser site settings.':'Notifications remain off.';} catch (_) {note.textContent='Browser notifications are unavailable here.';}
   };
-  window.CourtsideFeatures={favorite,timeline};
-  favorite(); timeline(transactionState.data); poll();
+  window.CourtsideFeatures={favorite};
+  favorite(); poll();
   setInterval(poll,20_000);
   setInterval(()=>{if(hubState.favoriteTeam)favorite();},60_000);
 })();

@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  try { document.documentElement.dataset.theme = JSON.parse(localStorage.getItem('courtsideHub') || '{}').theme === 'light' ? 'light' : 'dark'; } catch (_) {}
   const $ = selector => document.querySelector(selector);
   const html = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let saved = [];
@@ -46,7 +47,7 @@
   }
   function render() {
     heading();
-    const nextSignature = JSON.stringify([league.id, league.status, league.picks.length, league.teams.map(team => [team.id, team.roster, team.ir, team.todayLineup, team.nextLineup]), league.nextDate, league.claims, league.trades, league.waivers, league.playoffs, league.queue]);
+    const nextSignature = JSON.stringify([league.id, league.status, league.picks.length, league.teams.map(team => [team.id, team.roster, team.ir, team.todayLineup, team.nextLineup]), league.startDate, league.nextDate, league.claims, league.trades, league.waivers, league.playoffs, league.queue]);
     if (signature === nextSignature) { updateScores(); return; }
     signature = nextSignature;
     const root = $('#leagueContent');
@@ -58,15 +59,42 @@
       renderPool(); renderQueue();
     } else {
       root.innerHTML = `<div class="fantasy-turn"><strong>${league.matchup.week > league.weeks ? 'Playoffs - week ' + (league.matchup.week - league.weeks) : 'Week ' + league.matchup.week + ' of ' + league.weeks}</strong><p>Season starts ${html(league.startDate)}. Lineups for ${html(league.today)} are locked. Changes below apply ${html(league.nextDate)}, at midnight New York time.</p><p class="fantasy-help">PTS 1 · REB 1.2 · AST 1.5 · STL 3 · BLK 3 · TO −1. All positions eligible. Dropped players follow your league’s waiver rules. Trades and IR changes apply tomorrow.</p></div><div class="fantasy-columns"><div class="fantasy-stack"><section class="fantasy-card" id="matchups"></section><section class="fantasy-card" id="standings"></section><section class="fantasy-card"><h2>Recent activity</h2><div id="activity">${activity()}</div></section></div><div class="fantasy-stack"><form id="lineupForm" class="fantasy-card"><h2>Your next lineup</h2><p>Choose up to ${league.starters} starters for ${html(league.nextDate)}. Unselected players stay on your bench. Today’s locked lineup: ${me().todayLineup.map(id => html(player(id).name)).join(', ') || 'No starters'}.</p>${me().roster.map(id => `<label><input type="checkbox" name="starter" value="${html(id)}" ${me().nextLineup.includes(id) ? 'checked' : ''}>${html(player(id).name)} <small>· ${html(player(id).position)} / ${html(player(id).team)}</small></label>`).join('')}<button class="primary-action" type="submit">Save lineup</button></form><section class="fantasy-card"><h2>Add a player</h2><p>New players are eligible tomorrow. After adding, select them in your next lineup.</p><label>Drop a player${me().roster.length >= league.rosterSize ? ' (required)' : ' (optional)'}<select id="dropPlayer"><option value="">Choose a player</option>${me().roster.map(id => `<option value="${html(id)}">${html(player(id).name)}</option>`).join('')}</select></label><label>Find an available player<input id="playerSearch" type="search" placeholder="Name, team, or position"></label><div id="playerPool" class="fantasy-pool"></div></section></div></div><section class="fantasy-card fantasy-rules"><h2>League rosters</h2><div class="fantasy-columns">${league.teams.map(team => `<div><h3>${html(team.name)}</h3><p>${team.roster.map(id => html(player(id).name)).join(' · ')}</p></div>`).join('')}</div></section>`;
-      root.insertAdjacentHTML('beforeend', advancedPanels());
+      const bonus = league.me === league.commissioner && league.startDate <= league.today
+        ? `<form id="bonusForm" class="fantasy-card fantasy-rules">
+            <h2>Bonus points</h2><p>Credit a starter for a play like a crossover or no-look pass. Entries appear in league activity. Final matchups are locked.</p>
+            <div class="fantasy-fields">
+              <label>Game date<input name="date" type="date" value="${html(league.today)}" min="${html(league.startDate)}" max="${html(league.today)}" required></label>
+              <label>Player<select name="playerId" required></select></label>
+              <label>Points<input name="points" type="number" min="-1000" max="1000" step="0.01" required></label>
+            </div>
+            <label>Reason<input name="reason" minlength="2" maxlength="120" placeholder="Two no-look assists" required></label>
+            <button class="primary-action" type="submit">Record points</button>
+          </form>` : '';
+      root.insertAdjacentHTML('beforeend', bonus + advancedPanels());
+      if (bonus) {
+        const bonusForm = $('#bonusForm');
+        const updatePlayers = () => {
+          const date = bonusForm.elements.date.value;
+          const choices = league.teams.flatMap(team => {
+            const lineup = team.lineups.findLast(entry => entry.date <= date);
+            return (lineup?.players || []).map(id => `<option value="${html(id)}">${html(player(id).name)} · ${html(team.name)}</option>`);
+          });
+          bonusForm.elements.playerId.innerHTML = choices.length
+            ? '<option value="">Choose a starter</option>' + choices.join('')
+            : '<option value="">No starters on this date</option>';
+        };
+        bonusForm.elements.date.onchange = updatePlayers;
+        updatePlayers();
+      }
       renderPool(); updateScores();
     }
   }
   function updateScores() {
     if (!$('#matchups')) return;
     const match = league.matchup;
-    $('#matchups').innerHTML = `<h2>Week ${match.week} matchups</h2><p>${html(match.dates[0])} – ${html(match.dates.at(-1))} · ${match.complete ? 'Final' : 'Provisional'}</p>${match.pairs.map(([a, b]) => `<div class="fantasy-match"><div>${html(teamName(a))}<strong>${a ? (match.totals[a] || 0).toFixed(1) : '—'}</strong></div><em>VS</em><div>${html(teamName(b))}<strong>${b ? (match.totals[b] || 0).toFixed(1) : '—'}</strong></div></div>`).join('')}<p class="fantasy-help">${league.sync ? `Last checked ${html(new Date(league.sync.at).toLocaleString())}.${league.sync.errors.length ? ' Some NBA statistics are unavailable. Previous scores are retained.' : ''}${league.sync.remaining ? ` ${league.sync.remaining} previous days await final statistics or catch-up.` : ''}` : 'Waiting for the first box-score update.'} Scores refresh about every minute while this league is open, and through configured background jobs when closed. Final results require all seven days to be complete.</p>`;
-    $('#standings').innerHTML = `<h2>Standings</h2><p>${league.standings.completedWeeks} completed matchup weeks. Points below include finalized weeks only.</p><div class="table-scroll"><table><thead><tr><th>Team</th><th>W</th><th>L</th><th>T</th><th>Points</th></tr></thead><tbody>${league.standings.rows.map(row => `<tr><td>${html(row.name)}</td><td>${row.wins}</td><td>${row.losses}</td><td>${row.ties}</td><td>${row.points.toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`;
+    const points = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    $('#matchups').innerHTML = `<h2>Week ${match.week} matchups</h2><p>${html(match.dates[0])} – ${html(match.dates.at(-1))} · ${match.complete ? 'Final' : 'Provisional'}</p>${match.pairs.map(([a, b]) => `<div class="fantasy-match"><div>${html(teamName(a))}<strong>${a ? points.format(match.totals[a] || 0) : '—'}</strong></div><em>VS</em><div>${html(teamName(b))}<strong>${b ? points.format(match.totals[b] || 0) : '—'}</strong></div></div>`).join('')}<p class="fantasy-help">${league.sync ? `Last checked ${html(new Date(league.sync.at).toLocaleString())}.${league.sync.errors.length ? ' Some NBA statistics are unavailable. Previous scores are retained.' : ''}${league.sync.remaining ? ` ${league.sync.remaining} previous days await final statistics or catch-up.` : ''}` : 'Waiting for the first box-score update.'} Scores refresh about every minute while this league is open, and through configured background jobs when closed. Final results require all seven days to be complete.</p>`;
+    $('#standings').innerHTML = `<h2>Standings</h2><p>${league.standings.completedWeeks} completed matchup weeks. Points below include finalized weeks only.</p><div class="table-scroll"><table><thead><tr><th>Team</th><th>W</th><th>L</th><th>T</th><th>Points</th></tr></thead><tbody>${league.standings.rows.map(row => `<tr><td>${html(row.name)}</td><td>${row.wins}</td><td>${row.losses}</td><td>${row.ties}</td><td>${points.format(row.points)}</td></tr>`).join('')}</tbody></table></div>`;
     $('#activity').innerHTML = activity();
   }
   function renderPool() {
@@ -125,6 +153,21 @@
   $('#refreshLeague').onclick = () => perform(async () => { league = await request(`leagues/${league.id}`); render(); lastSync = 0; });
   document.addEventListener('input', event => { if (event.target.id === 'playerSearch') renderPool(); });
   document.addEventListener('submit', event => {
+    if (event.target.id === 'bonusForm') {
+      event.preventDefault();
+      const form = event.target;
+      const data = Object.fromEntries(new FormData(form));
+      const payload = JSON.stringify(data);
+      if (form.dataset.payload !== payload) {
+        form.dataset.payload = payload;
+        form.dataset.entryId = crypto.randomUUID();
+      }
+      perform(async () => {
+        await action({ ...data, action: 'bonus', entryId: form.dataset.entryId, points: Number(data.points) });
+        notice('Bonus points recorded.');
+      });
+      return;
+    }
     if (event.target.id === 'tradeForm') {
       event.preventDefault(); const data = Object.fromEntries(new FormData(event.target));
       const [teamId, receiveId] = data.receive.split(':');

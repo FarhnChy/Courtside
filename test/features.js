@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 async function run() {
-  const node = {querySelector:()=>({}),querySelectorAll:()=>[]};
+  const node = {querySelector:()=>({}),querySelectorAll:()=>[],replaceChildren() {}};
   const delivered=[];
   function Notification(title) { delivered.push(title); }
   Notification.permission='granted';
@@ -12,7 +12,7 @@ async function run() {
     escapeHtml:String,document:{querySelector:()=>node},hubState:{teams:[],favoriteTeam:'',notifications:{tipoff:true,close:true,final:true}},transactionState:{data:[]},
     dateValue:()=> '2026-09-12',setInterval:()=>{},fetchApi:async()=>({json:async()=>({games:[game]}),headers:{get:()=>stale?'stale':null}})});
   let script=fs.readFileSync(require('node:path').join(__dirname,'../public/features.js'),'utf8');
-  script=script.replace('window.CourtsideFeatures={favorite,timeline}', 'window.CourtsideFeatures={favorite,timeline,poll,status,safeUrl}');
+  script=script.replace('window.CourtsideFeatures={favorite}', 'window.CourtsideFeatures={favorite,poll,status,safeUrl}');
   vm.runInContext(script,context);
   const features=context.window.CourtsideFeatures;
   context.hubState.favoriteTeam='2';

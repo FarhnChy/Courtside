@@ -4,6 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const espn = require('../lib/espn');
 const finance = require('../lib/finance');
+const { ladderArticles, parseLadder } = require('../lib/awards');
 const { requestHandler } = require('../server');
 const { createFantasy, secret } = require('../lib/fantasy');
 
@@ -26,6 +27,9 @@ async function run() {
     ] } } }) + '</script>');
     if (url.includes('/teams?')) return Response.json({ sports: [{ leagues: [{ teams: [{ team: { id: '1', abbreviation: 'BOS' } }] }] }] });
     if (url.includes('/roster')) return Response.json({ team: { id: '1', abbreviation: 'BOS' }, athletes: [{ id: '42', displayName: 'Matched Player' }] });
+    if (url.includes('/leaguedashplayerstats')) {
+      return Response.json({ resultSets: [{ name: 'LeagueDashPlayerStats', headers: ['PLAYER_ID', 'BLK', 'STL'], rowSet: [[999, 0, 1.2]] }] });
+    }
     if (url.includes('stats.nba.com')) {
       optionalRequests.push(options.signal);
       return Response.json({ resultSets: [{ name: 'Coaches', headers: [], rowSet: [] }] });
@@ -42,6 +46,9 @@ async function run() {
     const market = await finance.freeAgents();
     assert.equal(market.players[0].espnId, '42');
     assert.equal(market.players[1].espnId, null, 'an equal number in another namespace is not an identity match');
+    assert.equal(market.players[0].stats.bpg, 0, 'a measured zero is sortable');
+    assert.equal(market.players[1].stats.bpg, null, 'missing blocks are distinct from zero');
+    assert.equal(market.players[0].stats.spg, 1.2);
     time += 1000;
     assert.equal((await finance.freeAgents()).retrievedAt, market.retrievedAt, 'cached finance data retains its original fetch time');
     assert.equal((await espn.roster('1')).players[0].name, 'Matched Player');
@@ -53,6 +60,12 @@ async function run() {
     await assert.rejects(espn.summary('123456789'), /Offline/);
     await assert.rejects(finance.freeAgents(), /Offline/, 'expired finance data must not get a fresh timestamp');
   } finally { global.fetch = originalFetch; Date.now = originalNow; }
+  const articles = ladderArticles('<a href="/news/kia-mvp-ladder-nov-6-2026">Previous</a><a href="/news/kia-mvp-ladder-dec-4-2026">Latest</a><a href="https://example.com/news/kia-mvp-ladder-dec-5-2026">Untrusted</a>', 'mvp');
+  assert.equal(articles[0].date, '2026-12-04');
+  assert.equal(articles.length, 2);
+  assert.deepEqual(parseLadder('<h3>1. <a href="/player/999/example">Example Player</a>, Boston Celtics</h3><p><strong>Season stats:</strong> 24.1 PPG</p>'), [
+    { rank: 1, player: 'Example Player', team: 'Boston Celtics', stats: '24.1 PPG', id: '999' }
+  ]);
 
   const response = { writeHead(status, headers) { this.status = status; this.headers = headers; }, end(body) { this.body = body; } };
   await requestHandler({ url: '/%zz' }, response);

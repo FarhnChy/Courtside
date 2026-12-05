@@ -116,6 +116,16 @@ async function run() {
     assert.equal(league.standings.rows.reduce((sum, row) => sum + row.wins, 0), 1);
     const restored = createFantasy({ ...options, store: createStore(env) });
     assert.deepEqual((await restored.get(id, alphaKey)).standings, league.standings, 'teams and scoring survive server restart');
+    const bonus = { action: 'bonus', entryId: '59dc40c7-5d5e-48bc-bafd-6b4f98ac4aad', date: league.today, playerId: '8', points: 2.5, reason: 'No-look pass' };
+    const unadjusted = league.matchup.totals[alpha.id];
+    await assert.rejects(fantasy.action(id, betaKey, bonus), error => error.status === 403);
+    await assert.rejects(fantasy.action(id, alphaKey, { ...bonus, playerId: alpha.roster[0] }), /who started/);
+    await assert.rejects(fantasy.action(id, alphaKey, { ...bonus, date: '2026-10-02', playerId: alpha.roster[0] }), /matchup is final/i);
+    league = await fantasy.action(id, alphaKey, bonus);
+    assert.equal(league.matchup.totals[alpha.id], unadjusted + 2.5);
+    assert.match(league.activity[0].text, /No-look pass/);
+    assert.equal((await fantasy.action(id, alphaKey, bonus)).matchup.totals[alpha.id], unadjusted + 2.5);
+    assert.equal((await restored.sync(id, alphaKey)).matchup.totals[alpha.id], unadjusted + 2.5, 'bonus survives score refresh and reload');
     const dnp = scoreRows({ boxscore: [{ sections: [{ labels: Object.keys(require('../lib/fantasy').SCORING), athletes: [{ id: '1', didNotPlay: true, stats: [] }] }] }] });
     assert.equal(dnp['1'], 0);
     assert.throws(() => scoreRows({ boxscore: [{ sections: [{ labels: ['PTS'], athletes: [] }] }] }), /missing/);

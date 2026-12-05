@@ -12,7 +12,7 @@ async function run() {
   };
   const pending = [], timers = [];
   const context = vm.createContext({
-    document: { querySelector: node }, escapeHtml: String, Date, Map, AbortController,
+    document: { querySelector: node }, searchDialog: node('#searchDialog'), escapeHtml: String, Date, Map, AbortController,
     setTimeout: callback => { timers.push(callback); return timers.length; }, clearTimeout() {},
     fetch: () => new Promise(resolve => pending.push(resolve))
   });

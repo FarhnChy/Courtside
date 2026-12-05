@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const espn = require('./lib/espn');
 const finance = require('./lib/finance');
+const { loadAwards } = require('./lib/awards');
 const sharedStore = require('./lib/fantasy-store').createStore();
 const fantasy = require('./lib/fantasy').createFantasy({ store: sharedStore, provider: espn });
 const fantasyHandler = require('./lib/fantasy-api').createFantasyHandler({ store: sharedStore, fantasy });
@@ -345,7 +346,8 @@ async function routeRequest(req, res) {
   }
   const rosterMatch = urlPath.match(/^\/api\/teams\/(\d+)\/roster$/);
   if (rosterMatch) {
-    try { return json(res, 200, await espn.roster(rosterMatch[1])); }
+    const includeCoaches = requestUrl.searchParams.get('coaches') !== '0';
+    try { return json(res, 200, await espn.roster(rosterMatch[1], { includeCoaches })); }
     catch (error) { return json(res, 502, { error: 'Roster unavailable', detail: error.message }); }
   }
   if (urlPath === '/api/injuries') {
@@ -363,6 +365,10 @@ async function routeRequest(req, res) {
       if (snapshot) return json(res, 200, { ...snapshot.value, stale: true, checkedAt: snapshot.at });
       return json(res, 502, { error: 'News unavailable' });
     }
+  }
+  if (urlPath === '/api/awards') {
+    try { return json(res, 200, await loadAwards()); }
+    catch (_) { return json(res, 502, { error: 'Awards unavailable' }); }
   }
   if (urlPath === '/api/shams-updates') {
     try {
