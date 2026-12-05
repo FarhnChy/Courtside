@@ -17,10 +17,10 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand"><a class="brand-logo-link" href="#fantasy" aria-label="Courtside home"><img class="brand-logo-image" src="courtside-mark.svg" alt=""><span class="brand-wordmark">Courtside</span></a></div>
+    <div class="brand"><a class="brand-logo-link" href="#home" aria-label="Courtside home"><img class="brand-logo-image" src="courtside-mark.svg" alt=""><span class="brand-wordmark">Courtside</span></a></div>
     <div class="global-search"><button id="searchButton" aria-label="Search Courtside" aria-haspopup="dialog" aria-controls="searchDialog" aria-expanded="false">⌕ <span>Search</span></button></div>
     <nav id="nav" aria-label="Main navigation">
-      <button class="active" data-view="fantasyImpact">Fantasy impact</button>
+      <button data-view="fantasyImpact">Fantasy impact</button>
       <button data-view="scores">Scores</button>
       <button data-view="scheduleView">Schedule</button>
       <button data-view="standings">Standings</button>
@@ -34,14 +34,27 @@
   </header>
 
   <main>
-    <section class="date-strip">
+    <section class="date-strip" hidden>
       <button class="arrow" id="prevDay">‹</button>
       <div class="dates" id="dates"></div>
       <button class="calendar-picker" id="calendarButton" type="button" aria-label="Open calendar" aria-haspopup="dialog" aria-controls="calendarDate" aria-expanded="false">▦</button>
       <button class="arrow" id="nextDay">›</button>
     </section>
 
-    <section id="fantasyImpact" class="view active-view">
+    <section id="homeView" class="view active-view">
+      <div class="section-heading"><div><h1>Courtside</h1><p class="muted" id="homeDate"></p></div><a class="secondary-action home-link" href="#scores">All scores →</a></div>
+      <section class="panel home-scoreboard" aria-labelledby="homeGamesTitle">
+        <h2 id="homeGamesTitle">Today’s NBA games</h2>
+        <div id="homeGames" class="home-games" aria-live="polite"><p class="muted">Loading today’s games…</p></div>
+      </section>
+      <div class="home-destinations">
+        <a class="panel" href="#standings"><strong>Standings</strong><span>Conference records and playoff positions</span></a>
+        <a class="panel" href="#injuries"><strong>Injuries</strong><span>Player status and expected returns</span></a>
+        <a class="panel" href="#moves"><strong>Moves Tracker</strong><span>Official trades, signings, and announcements</span></a>
+        <a class="panel" href="#fantasy"><strong>Fantasy Impact</strong><span>Injuries, schedules, and roster decisions</span></a>
+      </div>
+    </section>
+    <section id="fantasyImpact" class="view">
       <div class="section-heading"><div><h1>Fantasy impact</h1></div><button class="refresh-button" id="refreshImpact" type="button">Refresh</button></div>
       <p class="muted impact-feed-status" id="impactSources" role="status">Loading injuries and schedules…</p>
       <section class="panel impact-intro" id="impactDemo" hidden>
@@ -118,7 +131,11 @@
     </section>
 
     <section id="freeAgentsView" class="view">
-      <div class="section-heading"><div><p class="eyebrow">OFFSEASON MARKET</p><h1>Free agents</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="free-agents">Refresh</button><input id="freeAgentSearch" class="team-picker" type="search" placeholder="Search player"><select id="freeAgentPosition" class="team-picker"><option value="all">All positions</option></select><select id="freeAgentSort" class="team-picker" aria-label="Sort free agents"><option value="best">Best available</option><option value="age">Youngest</option><option value="name">Name</option>
+      <div class="section-heading"><div><p class="eyebrow">OFFSEASON MARKET</p><h1>Free agents</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="free-agents">Refresh</button><input id="freeAgentSearch" class="team-picker" type="search" placeholder="Search player"><select id="freeAgentPosition" class="team-picker"><option value="all">All positions</option></select><select id="freeAgentSort" class="team-picker" aria-label="Sort free agents"><option value="best">Best available</option><option value="name">Name</option>
+<option value="age-desc">Age · oldest first</option><option value="age-asc">Age · youngest first</option>
+<option value="weight-desc">Weight · high to low</option><option value="weight-asc">Weight · low to high</option>
+<option value="position-asc">Position · A to Z</option><option value="position-desc">Position · Z to A</option>
+<option value="status-asc">Status · A to Z</option><option value="status-desc">Status · Z to A</option>
 <option value="ppg-desc">PPG · high to low</option><option value="ppg-asc">PPG · low to high</option>
 <option value="rpg-desc">RPG · high to low</option><option value="rpg-asc">RPG · low to high</option>
 <option value="apg-desc">APG · high to low</option><option value="apg-asc">APG · low to high</option>

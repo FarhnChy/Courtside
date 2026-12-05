@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const { Script } = require('node:vm');
 
 const root = path.join(__dirname, '..');
 const textFiles = ['public/index.html','public/app.js','public/live.css','lib/espn.js','lib/finance.js','server.js'];
@@ -13,6 +14,8 @@ for (const file of ['public/index.html', 'public/styles.css', 'public/app.js', '
 }
 
 const html = fs.readFileSync(path.join(root, 'public/index.html'), 'utf8');
+assert.match(html, /class="brand-logo-link" href="#home"/, 'brand logo should open the summary home view');
+assert.match(html, /id="homeView" class="view active-view"/, 'the root page should show the home summary');
 assert.equal(html.includes('>FM</button>'), false, 'account placeholder should not display developer initials');
 for (const id of ['userHubButton','brandAccountImage','hubProfilePreview','hubProfileImage','userHubDialog','favoriteTeam','profileImageInput']) assert.equal(html.includes(`id="${id}"`), true, `user hub should include ${id}`);
 assert.equal(html.includes('id="fantasyHubButton"'), true, 'fantasy should have a dashboard entry point');
@@ -64,6 +67,8 @@ assert.equal(serverSource.includes('/api/free-agents'), true, 'server should exp
 assert.equal(serverSource.includes('/api/shams-updates'), true, 'server should expose the ESPN/Shams roster news feed');
 assert.equal(serverSource.includes('cap-holds'), true, 'server should expose team cap holds');
 const appSource = fs.readFileSync(path.join(root, 'public/app.js'), 'utf8');
+new Script(appSource, { filename: 'public/app.js' });
+new Script(fs.readFileSync(path.join(root, 'public/fantasy.js'), 'utf8'), { filename: 'public/fantasy.js' });
 assert.equal(appSource.includes('viewRoutes'), true, 'primary screens should have shareable routes');
 assert.equal(appSource.includes('.box-player[data-player-id]'), true, 'box-score players should open profiles');
 assert.equal(appSource.includes('selectScoreDate'), true, 'scoreboard dates should be directly selectable');

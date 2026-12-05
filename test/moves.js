@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const { TEAMS, MOVEMENT_URL, normalizeMovement, normalizeAnnouncements, announcements, mergeMoves, moveType, contractType, createMoveFeed } = require('../lib/nba-moves');
+const { TEAMS, MOVEMENT_URL, normalizeMovement, normalizeAnnouncements, announcements, mergeMoves, groupOfficialTrades, moveType, contractType, createMoveFeed } = require('../lib/nba-moves');
 const espn = require('../lib/espn');
 
 async function run() {
@@ -13,6 +13,23 @@ async function run() {
   assert.equal(rows.length, 1); assert.equal(rows[0].team.id, '18'); assert.equal(rows[0].verification.status, 'official');
   assert.equal(rows[0].date, '2026-09-30T12:00:00Z'); assert.equal(rows[0].dateOnly, true);
   assert.throws(() => normalizeMovement({}, since), /shape/);
+  const pelicans = TEAMS.find(team => team.slug === 'pelicans');
+  const suns = TEAMS.find(team => team.slug === 'suns');
+  const trade = (id, team, description, source = 'NBA official transactions') => ({
+    id, team, description, source, type: 'Trade', date: '2026-12-03T12:00:00Z', verification: { status: 'official' }
+  });
+  const parts = [
+    trade('announcement', pelicans, 'New Orleans Pelicans complete trade with Phoenix Suns', 'Official team announcement'),
+    trade('green', pelicans, 'New Orleans Pelicans received guard Jalen Green from Phoenix Suns.'),
+    trade('murray', suns, 'Phoenix Suns received guard Dejounte Murray from New Orleans Pelicans.'),
+    trade('draft', suns, 'Phoenix Suns received draft consideration from New Orleans Pelicans.')
+  ];
+  const groupedTrade = groupOfficialTrades(parts);
+  assert.equal(groupedTrade.length, 1);
+  assert.deepEqual(groupedTrade[0].teams, [pelicans, suns]);
+  assert.deepEqual(groupedTrade[0].componentIds, ['announcement', 'green', 'murray', 'draft']);
+  assert.match(groupedTrade[0].description, /Jalen Green.*Dejounte Murray and draft consideration/);
+  assert.deepEqual(groupOfficialTrades(parts.slice(0, 2)), parts.slice(0, 2), 'a one-sided feed does not invent a reciprocal deal');
   assert.equal(moveType('Assigned a player signed earlier to the G League.'), 'Assigned');
   assert.equal(moveType('Claimed John Doe off waivers.'), 'Claimed off waivers');
   assert.equal(moveType('Converted a two-way contract.'), 'Converted');

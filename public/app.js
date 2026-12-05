@@ -140,7 +140,6 @@ document.querySelector('#welcomePreferences').onsubmit = async event => {
   saveHub();
   updateHubIdentity();
   welcomeDialog.close();
-  if (hubState.fantasyInterest === 'no' && !location.hash) activateView('scores');
 };
 const games=[
  {id:1,away:'BOS',home:'NYK',as:87,hs:84,status:'LIVE',detail:'Q4 · 6:42',records:['44–16','38–22'],prob:[61,39]},
@@ -413,14 +412,42 @@ function loadAwardLadders() {
   return awardsRequest;
 }
 
-const viewRoutes = { fantasy:'fantasyImpact', scores:'scores', schedule:'scheduleView', standings:'standings', teams:'teamsView', injuries:'injuriesView', moves:'transactionsView', finance:'teamsView', 'free-agents':'freeAgentsView', predict:'predict', awards:'futures', futures:'futures' };
-const routeForView = viewId => Object.entries(viewRoutes).find(([,id]) => id === viewId)?.[0] || 'fantasy';
+const viewRoutes = { home:'homeView', fantasy:'fantasyImpact', scores:'scores', schedule:'scheduleView', standings:'standings', teams:'teamsView', injuries:'injuriesView', moves:'transactionsView', finance:'teamsView', 'free-agents':'freeAgentsView', predict:'predict', awards:'futures', futures:'futures' };
+const routeForView = viewId => Object.entries(viewRoutes).find(([,id]) => id === viewId)?.[0] || 'home';
 const mainNav = document.querySelector('#nav');
 const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+let homeRequest;
+
+function renderHomeGames(games, stale = false) {
+  const root = document.querySelector('#homeGames');
+  const sorted = [...games].sort((a, b) => Number(b.status.state === 'in') - Number(a.status.state === 'in'));
+  root.innerHTML = sorted.length ? sorted.slice(0, 4).map(game => {
+    const showScores = game.status.state !== 'pre';
+    return `<article class="home-game"><p class="muted">${escapeHtml(statusLabel(game.status))}${stale ? ' · Saved score' : ''}</p>${[game.away, game.home].map(team => `<div>${logo(team.abbreviation, 'mini-logo')}<strong>${escapeHtml(team.displayName || team.abbreviation)}</strong>${showScores ? `<b>${escapeHtml(team.score ?? '—')}</b>` : ''}</div>`).join('')}</article>`;
+  }).join('') : '<p class="muted">No NBA games scheduled today.</p>';
+}
+
+function loadHomeSummary() {
+  if (homeRequest) return;
+  const today = new Date();
+  document.querySelector('#homeDate').textContent = today.toLocaleDateString('en-US', { dateStyle: 'full' });
+  homeRequest = (async () => {
+    try {
+      const response = await fetchApi(`/api/scoreboard?date=${dateValue(today)}`);
+      if (!response.ok) throw new Error('Scores unavailable');
+      renderHomeGames((await response.json()).games, response.headers.get('x-courtside-cache') === 'stale');
+    } catch (_) {
+      document.querySelector('#homeGames').innerHTML = '<p class="muted">Today’s scores are temporarily unavailable.</p>';
+    }
+  })().finally(() => { homeRequest = null; });
+}
 
 function positionNavIndicator() {
   const active = mainNav.querySelector('button.active');
-  if (!active) return;
+  if (!active) {
+    mainNav.style.setProperty('--tab-width', '0px');
+    return;
+  }
   mainNav.style.setProperty('--tab-left', `${active.offsetLeft}px`);
   mainNav.style.setProperty('--tab-width', `${active.offsetWidth}px`);
 }
@@ -447,6 +474,8 @@ function activateView(viewId, updateUrl = true) {
     if (active) button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   });
   positionNavIndicator();
+  document.querySelector('.brand-logo-link').setAttribute('aria-current', target.id === 'homeView' ? 'page' : 'false');
+  if (target.id === 'homeView') loadHomeSummary();
   if (target.id === 'futures') loadAwardLadders();
   if (updateUrl && previous !== next) animateArrival(target, next > previous ? '16px' : '-16px', 260);
   if (updateUrl) history.pushState({ view: target.id }, '', `#${routeForView(target.id)}`);
@@ -455,7 +484,8 @@ mainNav.querySelectorAll('button').forEach(button => button.onclick = () => {
   if (!button.classList.contains('active')) window.scrollTo({ top: 0, behavior: 'instant' });
   activateView(button.dataset.view);
 });
-const openRoute = () => activateView(viewRoutes[location.hash.slice(1)] || 'fantasyImpact', false);
+const openRoute = () => activateView(viewRoutes[location.hash.slice(1)] || 'homeView', false);
+document.querySelector('.brand-logo-link').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'instant' }));
 window.addEventListener('hashchange', openRoute);
 openRoute();
 const navResize = new ResizeObserver(positionNavIndicator);
@@ -766,7 +796,11 @@ document.querySelector('#liveHome').onclick = () => {
   activateView('scores');
   return selectScoreDate(dateValue(new Date()));
 };
-loadScoreboard(); live.timer = setInterval(() => loadScoreboard(true), 20_000);
+loadScoreboard();
+live.timer = setInterval(() => {
+  if (!document.hidden && document.querySelector('#homeView').classList.contains('active-view')) loadHomeSummary();
+  else loadScoreboard(true);
+}, 20_000);
 
 document.querySelector('#scheduleStart').onchange=loadScheduleHub;
 document.querySelector('#scheduleRange').onchange=loadScheduleHub;
@@ -847,7 +881,56 @@ async function loadTeams() {
   } catch (error) { document.querySelector('#rosterView').innerHTML = errorState('Team directory is temporarily unavailable','teams'); }
 }
 
-const rosterState = { roster: null, query: '', position: 'all', mode: 'players' };
+const rosterState = { roster: null, query: '', position: 'all', mode: 'players', sort: '' };
+const playerColumns = { position: 'Pos', age: 'Age', weight: 'Weight', status: 'Status' };
+const playerSortLabels = { position: 'position', age: 'age', weight: 'weight', status: 'status' };
+
+function sortNumber(value) {
+  if (value == null || String(value).trim() === '') return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function weightInPounds(value) {
+  const match = String(value ?? '').trim().match(/^(\d+(?:\.\d+)?)\s*(lbs?|pounds?|kg)?$/i);
+  if (!match) return null;
+  return Number(match[1]) * (match[2]?.toLowerCase() === 'kg' ? 2.20462 : 1);
+}
+
+function rosterStatus(player) {
+  return player.injuries[0]?.status || player.status;
+}
+
+function playerSortValue(player, key, status) {
+  if (key === 'age') return sortNumber(player.age);
+  if (key === 'weight') return weightInPounds(player.weight);
+  if (key === 'status') return status(player);
+  if (key === 'position') return player.position;
+  return sortNumber(player.stats?.[key]);
+}
+
+function comparePlayers(a, b, key, direction, status) {
+  const first = playerSortValue(a, key, status);
+  const second = playerSortValue(b, key, status);
+  const missing = value => value == null || ['','-','—'].includes(value);
+  if (missing(first) || missing(second)) {
+    return Number(missing(first)) - Number(missing(second)) || a.name.localeCompare(b.name);
+  }
+  const result = typeof first === 'number' ? first - second : String(first).localeCompare(String(second));
+  return (direction === 'asc' ? result : -result) || a.name.localeCompare(b.name);
+}
+
+function playerSortHeader(attribute, key, label, selection) {
+  const [column, direction] = selection.split('-');
+  const order = column === key ? direction : '';
+  return `<th scope="col"${order ? ` aria-sort="${order === 'asc' ? 'ascending' : 'descending'}"` : ''}><button type="button" ${attribute}="${key}" aria-label="Sort by ${playerSortLabels[key] || label}">${label}${order ? (order === 'asc' ? ' ↑' : ' ↓') : ''}</button></th>`;
+}
+
+function nextPlayerSort(key, selection) {
+  const initial = key === 'position' || key === 'status' ? 'asc' : 'desc';
+  const [column, direction] = selection.split('-');
+  return `${key}-${column === key ? (direction === 'asc' ? 'desc' : 'asc') : initial}`;
+}
 let currentProfileCandidate = null;
 function renderRosterData() {
   const roster = rosterState.roster; const root = document.querySelector('#rosterView');
@@ -855,8 +938,10 @@ function renderRosterData() {
   const query = rosterState.query.toLowerCase();
   document.querySelectorAll('#rosterMode button').forEach(button=>button.classList.toggle('active',button.dataset.rosterMode===rosterState.mode));
   const players = roster.players.filter(player => (!query || player.name.toLowerCase().includes(query)) && (rosterState.position === 'all' || player.position === rosterState.position));
+  const [key, direction] = rosterState.sort.split('-');
+  if (key) players.sort((a, b) => comparePlayers(a, b, key, direction, rosterStatus));
   const positions = [...new Set(roster.players.map(player=>player.position).filter(Boolean))].sort();
-  root.innerHTML = `<div class="roster-tools"><label><span>Search roster</span><input id="rosterSearch" type="search" value="${escapeHtml(rosterState.query)}" placeholder="Player name"></label><label><span>Position</span><select id="rosterPosition"><option value="all">All positions</option>${positions.map(position=>`<option value="${escapeHtml(position)}" ${rosterState.position===position?'selected':''}>${escapeHtml(position)}</option>`).join('')}</select></label></div><div class="table-scroll"><table class="roster-table"><caption class="sr-only">${escapeHtml(roster.team.displayName)} current roster</caption><thead><tr><th>Player</th><th>#</th><th>Pos</th><th>Age</th><th>Height</th><th>Weight</th><th>Experience</th><th>College</th><th>Status</th></tr></thead><tbody>${players.map(player=>`<tr class="profile-row" data-player-id="${player.id}" tabindex="0"><td><div class="player-cell">${player.headshot?`<img src="${escapeHtml(player.headshot)}" alt="">`:'<span class="player-placeholder"></span>'}<strong>${escapeHtml(player.name)}</strong></div></td><td>${escapeHtml(player.jersey)}</td><td>${escapeHtml(player.position)}</td><td>${escapeHtml(player.age)}</td><td>${escapeHtml(player.height)}</td><td>${escapeHtml(player.weight)}</td><td>${player.experience===0?'R':escapeHtml(player.experience)}</td><td>${escapeHtml(player.college)}</td><td><span class="availability ${player.injuries.length?'limited':'active'}">${escapeHtml(player.injuries[0]?.status || player.status)}</span></td></tr>`).join('')}</tbody></table></div>${players.length?'':'<div class="empty-state">No roster players match this filter.</div>'}`;
+  root.innerHTML = `<div class="roster-tools"><label><span>Search roster</span><input id="rosterSearch" type="search" value="${escapeHtml(rosterState.query)}" placeholder="Player name"></label><label><span>Position</span><select id="rosterPosition"><option value="all">All positions</option>${positions.map(position=>`<option value="${escapeHtml(position)}" ${rosterState.position===position?'selected':''}>${escapeHtml(position)}</option>`).join('')}</select></label></div><div class="table-scroll"><table class="roster-table"><caption class="sr-only">${escapeHtml(roster.team.displayName)} current roster</caption><thead><tr><th>Player</th><th>#</th>${playerSortHeader('data-roster-sort', 'position', 'Pos', rosterState.sort)}${playerSortHeader('data-roster-sort', 'age', 'Age', rosterState.sort)}<th>Height</th>${playerSortHeader('data-roster-sort', 'weight', 'Weight', rosterState.sort)}<th>Experience</th><th>College</th>${playerSortHeader('data-roster-sort', 'status', 'Status', rosterState.sort)}</tr></thead><tbody>${players.map(player=>`<tr class="profile-row" data-player-id="${player.id}" tabindex="0"><td><div class="player-cell">${player.headshot?`<img src="${escapeHtml(player.headshot)}" alt="">`:'<span class="player-placeholder"></span>'}<strong>${escapeHtml(player.name)}</strong></div></td><td>${escapeHtml(player.jersey)}</td><td>${escapeHtml(player.position)}</td><td>${escapeHtml(player.age)}</td><td>${escapeHtml(player.height)}</td><td>${escapeHtml(player.weight)}</td><td>${player.experience===0?'R':escapeHtml(player.experience)}</td><td>${escapeHtml(player.college)}</td><td><span class="availability ${player.injuries.length?'limited':'active'}">${escapeHtml(rosterStatus(player))}</span></td></tr>`).join('')}</tbody></table></div>${players.length?'':'<div class="empty-state">No roster players match this filter.</div>'}`;
   const coachList = root.querySelector('.coach-list'); if (coachList) coachList.remove();
   const rosterTools = root.querySelector('.roster-tools'); const playerTable = rosterTools?.nextElementSibling;
   const coaching = document.createElement('section'); coaching.className='coaching-roster'; coaching.innerHTML=`<div class="coaching-heading"><p class="eyebrow">COACHING STAFF</p><h3>Coaching staff</h3></div><div class="coaching-grid">${roster.coachesPending ? '<p class="muted">Loading coaching staff…</p>' : roster.coaches.length ? roster.coaches.map(coach=>`<article class="coach-profile">${coach.headshot?`<img src="${escapeHtml(coach.headshot)}" alt="${escapeHtml(coach.name)}">`:`<span class="coach-avatar">${escapeHtml(coach.name.split(' ').map(part=>part[0]).slice(0,2).join(''))}</span>`}<div><strong>${escapeHtml(coach.name)}</strong><span>${escapeHtml(coach.role||'Coach')}</span>${coach.record?`<small>${coach.record.years} NBA head-coaching seasons · ${coach.record.wins}–${coach.record.losses}${coach.record.titles?` · ${coach.record.titles}× champion`:''}</small>`:''}</div></article>`).join(''):'<div class="empty-state">Coaching staff information is unavailable.</div>'}</div>`; root.append(coaching);
@@ -864,13 +949,30 @@ function renderRosterData() {
   const search = document.querySelector('#rosterSearch'); const position = document.querySelector('#rosterPosition');
   search.oninput = () => { rosterState.query = search.value; renderRosterData(); const next=document.querySelector('#rosterSearch'); next.focus(); next.setSelectionRange(next.value.length,next.value.length); };
   position.onchange = () => { rosterState.position = position.value; renderRosterData(); };
+  root.querySelectorAll('[data-roster-sort]').forEach(button => {
+    button.onclick = () => {
+      const column = button.dataset.rosterSort;
+      const tableScroll = root.querySelector('.table-scroll').scrollLeft;
+      rosterState.sort = nextPlayerSort(column, rosterState.sort);
+      renderRosterData();
+      root.querySelector('.table-scroll').scrollLeft = tableScroll;
+      root.querySelector(`[data-roster-sort="${column}"]`).focus({ preventScroll: true });
+    };
+  });
   root.querySelectorAll('[data-player-id]').forEach(row => { const open=()=>openPlayerProfile(row.dataset.playerId); row.onclick=open; row.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open()}}; });
 }
 
 function playerProfileHeader(player, teamName) {
   const bio = [player.position, player.height, player.weight, player.age && player.age !== '-' ? `Age ${player.age}` : ''].filter(Boolean).join(' · ');
   const portrait = player.headshot ? `<img src="${escapeHtml(player.headshot)}" alt="${escapeHtml(player.name)} headshot">` : `<span class="profile-placeholder" aria-hidden="true">${escapeHtml(player.name?.split(' ').map(part=>part[0]).slice(0,2).join('')||'NBA')}</span>`;
-  return `<div class="player-profile-head">${portrait}<div><p class="eyebrow">${escapeHtml(teamName)}${player.jersey?` · #${escapeHtml(player.jersey)}`:''}</p><h2 id="playerDialogTitle">${escapeHtml(player.name)}</h2>${bio?`<p>${escapeHtml(bio)}</p>`:''}<button class="secondary-action add-comparison" data-compare-player="${escapeHtml(player.id||'')}">Add to comparison</button></div></div>`;
+  const label = teamName.trim().toLowerCase();
+  const directoryTeam = hubState.teams.find(team => team.displayName?.toLowerCase() === label || team.abbreviation?.toLowerCase() === label);
+  const scoreTeam = Object.entries(teams).find(([code, team]) => code.toLowerCase() === label || `${team.city} ${team.name}`.toLowerCase() === label);
+  const rosterTeam = rosterState.roster?.team;
+  const abbreviation = directoryTeam?.abbreviation || scoreTeam?.[0]
+    || (rosterTeam?.displayName?.toLowerCase() === label ? rosterTeam.abbreviation : null);
+  const watermark = abbreviation ? `<img class="player-team-watermark" src="${escapeHtml(teamLogoPath(abbreviation))}" alt="">` : '';
+  return `<div class="player-profile-head${watermark ? ' has-team-watermark' : ''}">${watermark}${portrait}<div><p class="eyebrow">${escapeHtml(teamName)}${player.jersey?` · #${escapeHtml(player.jersey)}`:''}</p><h2 id="playerDialogTitle">${escapeHtml(player.name)}</h2>${bio?`<p>${escapeHtml(bio)}</p>`:''}<button class="secondary-action add-comparison" data-compare-player="${escapeHtml(player.id||'')}">Add to comparison</button></div></div>`;
 }
 
 function profileFallbackStats(player) {
@@ -1005,14 +1107,15 @@ async function loadInjuries() {
 loadTeams(); loadInjuries();
 
 const transactionState = { data: [], team: 'all', type: 'all', contract: 'all', query: '', visible: 100, loading: false };
+const moveTeams = item => item.teams || [item.team];
 const isOfficialMove = item => item.verification?.status === 'official'
   || (item.verification?.status === 'confirmed' && /^NBA (trade|free-agent) tracker$/.test(item.verification.source)
     && /^https:\/\/(www\.)?nba\.com\//i.test(item.url));
 const contractNote = type => ['Exhibit 9','Exhibit 10','Training camp','Non-guaranteed'].includes(type) ? 'Camp / non-guaranteed deal · regular-season roster spot not assured' : type === 'Two-way' ? 'Two-way contract · distinct from a standard NBA roster contract' : type === '10-day' ? 'Short-term 10-day contract' : '';
 function renderTransactions() {
-  const filtered = transactionState.data.filter(item => (transactionState.team === 'all' || String(item.team.id) === transactionState.team) && (transactionState.type === 'all' || item.type === transactionState.type) && (transactionState.contract === 'all' || item.contractType === transactionState.contract) && `${item.description} ${item.player?.name || ''} ${item.team.displayName}`.toLowerCase().includes(transactionState.query));
+  const filtered = transactionState.data.filter(item => (transactionState.team === 'all' || moveTeams(item).some(team => String(team.id) === transactionState.team)) && (transactionState.type === 'all' || item.type === transactionState.type) && (transactionState.contract === 'all' || item.contractType === transactionState.contract) && `${item.description} ${item.player?.name || ''} ${item.team.displayName}`.toLowerCase().includes(transactionState.query));
   const shown = filtered.slice(0, transactionState.visible);
-  document.querySelector('#transactionList').innerHTML = filtered.length ? `<p class="muted">Showing ${shown.length} of ${filtered.length} matching updates</p><div class="transaction-list">${shown.map(item=>`<article class="transaction-item">${item.player?.headshot?`<img class="transaction-player-photo" src="${escapeHtml(item.player.headshot)}" alt="${escapeHtml(item.player.name)}">`:item.team.logo?`<img src="${escapeHtml(item.team.logo)}" alt="">`:''}<div><div class="transaction-meta"><span class="move-type">${escapeHtml(item.type)}</span>${item.contractType ? `<span class="move-type">${escapeHtml(item.contractType)}</span>` : ''}<time>${item.date?`${item.dateLabel?`${escapeHtml(item.dateLabel)} `:''}${new Date(item.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',...(item.dateOnly?{timeZone:'UTC'}:{})})}`:'Date unavailable'}</time></div><div class="move-team">${item.team.abbreviation && item.team.abbreviation !== 'NBA' ? logo(item.team.abbreviation, 'move-team-logo') : ''}<strong>${escapeHtml(item.team.displayName)}</strong></div><p>${escapeHtml(item.description)}</p>${contractNote(item.contractType)?`<p class="muted">${escapeHtml(contractNote(item.contractType))}</p>`:''}${item.contract?`<div class="move-contract"><strong>${item.contract.years} year${item.contract.years===1?'':'s'} · ${money(item.contract.value)}</strong>${item.contract.details?`<span>${escapeHtml(item.contract.details)}</span>`:''}</div>`:''}${item.verification?`<div class="move-verification ${escapeHtml(item.verification.status)}"><strong>${escapeHtml(item.verification.status)}</strong><span>${escapeHtml(item.verification.source)}</span></div>`:''}<a class="transaction-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">View source ↗</a></div></article>`).join('')}</div>${shown.length<filtered.length?'<button id="moreTransactions" class="secondary-action">Show 100 more updates</button>':''}` : '<div class="empty-state">No transactions match these filters.</div>';
+  document.querySelector('#transactionList').innerHTML = filtered.length ? `<p class="muted">Showing ${shown.length} of ${filtered.length} matching updates</p><div class="transaction-list">${shown.map(item=>`<article class="transaction-item">${item.player?.headshot?`<img class="transaction-player-photo" src="${escapeHtml(item.player.headshot)}" alt="${escapeHtml(item.player.name)}">`:item.team.logo?`<img src="${escapeHtml(item.team.logo)}" alt="">`:''}<div><div class="transaction-meta"><span class="move-type">${escapeHtml(item.type)}</span>${item.contractType ? `<span class="move-type">${escapeHtml(item.contractType)}</span>` : ''}<time>${item.date?`${item.dateLabel?`${escapeHtml(item.dateLabel)} `:''}${new Date(item.date).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',...(item.dateOnly?{timeZone:'UTC'}:{})})}`:'Date unavailable'}</time></div><div class="move-team">${item.team.abbreviation && item.team.abbreviation !== 'NBA' ? logo(item.team.abbreviation, 'move-team-logo') : ''}<strong>${escapeHtml(moveTeams(item).map(team => team.displayName).join(' ↔ '))}</strong></div><p>${escapeHtml(item.description)}</p>${contractNote(item.contractType)?`<p class="muted">${escapeHtml(contractNote(item.contractType))}</p>`:''}${item.contract?`<div class="move-contract"><strong>${item.contract.years} year${item.contract.years===1?'':'s'} · ${money(item.contract.value)}</strong>${item.contract.details?`<span>${escapeHtml(item.contract.details)}</span>`:''}</div>`:''}${item.verification?`<div class="move-verification ${escapeHtml(item.verification.status)}"><strong>${escapeHtml(item.verification.status)}</strong><span>${escapeHtml(item.verification.source)}</span></div>`:''}<a class="transaction-link" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">View source ↗</a></div></article>`).join('')}</div>${shown.length<filtered.length?'<button id="moreTransactions" class="secondary-action">Show 100 more updates</button>':''}` : '<div class="empty-state">No transactions match these filters.</div>';
   document.querySelectorAll('.transaction-item').forEach((card,index)=>{card.tabIndex=0;const open=event=>{if(event?.target?.closest('a'))return;openTransactionDetail(shown[index])};card.onclick=open;card.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open(event)}}});
   const more = document.querySelector('#moreTransactions');
   if (more) more.onclick = () => { transactionState.visible += 100; renderTransactions(); };
@@ -1038,7 +1141,7 @@ async function loadTransactions(silent = false) {
     if (['unconfigured','unavailable'].includes(coverage?.archive)) warnings.push('Announcement archive unavailable on this server');
     document.querySelector('#transactionCoverage').textContent = coverage ? `${coverage.teamFeedsFresh}/${coverage.teamFeedsChecked} team announcement feeds current.${warnings.length ? ' ' + warnings.join('. ') + '.' : ''}` : 'Source coverage unavailable.';
     const teamPicker = document.querySelector('#transactionTeam');
-    const knownTeams = new Map(transactionState.data.map(item => [String(item.team.id), item.team]));
+    const knownTeams = new Map(transactionState.data.flatMap(item => moveTeams(item).map(team => [String(team.id), team])));
     const linkedTeam = transactionState.linkedTeam;
     if (linkedTeam && transactionState.team === String(linkedTeam.id)) {
       const resolved = [...knownTeams.values()].find(team => team.abbreviation === linkedTeam.abbreviation) || linkedTeam;
@@ -1135,23 +1238,17 @@ const freeAgentStats = { ppg: 'PPG', rpg: 'RPG', apg: 'APG', bpg: 'BPG', spg: 'S
 function renderFreeAgents() {
   const score = player => (Number(player.stats?.ppg) || 0) + (Number(player.stats?.rpg) || 0) * 0.7 + (Number(player.stats?.apg) || 0) * 0.8;
   const [stat, direction] = freeAgentState.sort.split('-');
-  const compareStat = (a, b) => {
-    const first = a.stats?.[stat], second = b.stats?.[stat];
-    if (!Number.isFinite(first)) return Number.isFinite(second) ? 1 : 0;
-    if (!Number.isFinite(second)) return -1;
-    return direction === 'asc' ? first - second : second - first;
-  };
+  const status = player => player.option || player.availability;
   const players = freeAgentState.players
     .filter(player => (freeAgentState.status === 'all' || player.availability === freeAgentState.status)
       && (freeAgentState.type === 'all' || player.type === freeAgentState.type)
       && (freeAgentState.position === 'all' || player.position === freeAgentState.position)
       && (!freeAgentState.query || player.name.toLowerCase().includes(freeAgentState.query)))
-    .sort((a, b) => freeAgentState.sort === 'name'
-      ? a.name.localeCompare(b.name)
-      : freeAgentState.sort === 'age'
-        ? (a.age ?? 99) - (b.age ?? 99)
-        : (Object.hasOwn(freeAgentStats, stat) ? compareStat(a, b) : score(b) - score(a))
-          || a.name.localeCompare(b.name));
+    .sort((a, b) => {
+      if (freeAgentState.sort === 'name') return a.name.localeCompare(b.name);
+      if (Object.hasOwn(freeAgentStats, stat) || Object.hasOwn(playerColumns, stat)) return comparePlayers(a, b, stat, direction, status);
+      return score(b) - score(a) || a.name.localeCompare(b.name);
+    });
 
   const root = document.querySelector('#freeAgentTable');
   if (!players.length) {
@@ -1159,7 +1256,7 @@ function renderFreeAgents() {
     return;
   }
 
-  root.innerHTML = `<div class="table-scroll"><table class="free-agent-table"><thead><tr><th>Player</th><th>Pos</th><th>Age</th><th>Type</th><th>Option/status</th><th>Previous</th><th>New team</th>${Object.entries(freeAgentStats).map(([key, label]) => `<th scope="col"${stat === key ? ` aria-sort="${direction === 'asc' ? 'ascending' : 'descending'}"` : ''}><button type="button" data-free-agent-sort="${key}" aria-label="Sort by ${label}">${label}${stat === key ? (direction === 'asc' ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead><tbody>${players.map(player => `<tr><td><button class="box-player free-agent-player" data-free-agent-id="${escapeHtml(player.id || '')}" data-player-name="${escapeHtml(player.name)}" data-player-position="${escapeHtml(player.position)}" data-player-headshot="${escapeHtml(player.headshot || '')}" data-team-name="${escapeHtml(player.newTeam || player.oldTeam || 'NBA free agent')}"><span class="player-cell">${player.headshot ? `<img src="${escapeHtml(player.headshot)}" alt="">` : '<span class="player-placeholder"></span>'}<strong>${escapeHtml(player.name)}</strong></span></button></td><td>${escapeHtml(player.position)}</td><td>${player.age ?? '-'}</td><td><span class="fa-type ${player.type.toLowerCase()}">${escapeHtml(player.type)}</span></td><td>${player.option ? `<span class="fa-option">${escapeHtml(player.option)}</span>` : escapeHtml(player.availability)}</td><td>${escapeHtml(player.oldTeam || '-')}</td><td>${escapeHtml(player.newTeam || '-')}</td>${Object.keys(freeAgentStats).map(key => `<td>${Number.isFinite(player.stats?.[key]) ? player.stats[key].toFixed(1) : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  root.innerHTML = `<div class="table-scroll"><table class="free-agent-table"><thead><tr><th>Player</th>${playerSortHeader('data-free-agent-sort', 'position', 'Pos', freeAgentState.sort)}${playerSortHeader('data-free-agent-sort', 'age', 'Age', freeAgentState.sort)}${playerSortHeader('data-free-agent-sort', 'weight', 'Weight', freeAgentState.sort)}<th>Type</th>${playerSortHeader('data-free-agent-sort', 'status', 'Option/status', freeAgentState.sort)}<th>Previous</th><th>New team</th>${Object.entries(freeAgentStats).map(([key, label]) => playerSortHeader('data-free-agent-sort', key, label, freeAgentState.sort)).join('')}</tr></thead><tbody>${players.map(player => `<tr><td><button class="box-player free-agent-player" data-free-agent-id="${escapeHtml(player.id || '')}" data-player-name="${escapeHtml(player.name)}" data-player-position="${escapeHtml(player.position)}" data-player-headshot="${escapeHtml(player.headshot || '')}" data-team-name="${escapeHtml(player.newTeam || player.oldTeam || 'NBA free agent')}"><span class="player-cell">${player.headshot ? `<img src="${escapeHtml(player.headshot)}" alt="">` : '<span class="player-placeholder"></span>'}<strong>${escapeHtml(player.name)}</strong></span></button></td><td>${escapeHtml(player.position)}</td><td>${player.age ?? '—'}</td><td>${weightInPounds(player.weight) == null ? '—' : `${Math.round(weightInPounds(player.weight))} lbs`}</td><td><span class="fa-type ${player.type.toLowerCase()}">${escapeHtml(player.type)}</span></td><td>${player.option ? `<span class="fa-option">${escapeHtml(player.option)}</span>` : escapeHtml(player.availability)}</td><td>${escapeHtml(player.oldTeam || '-')}</td><td>${escapeHtml(player.newTeam || '-')}</td>${Object.keys(freeAgentStats).map(key => `<td>${Number.isFinite(player.stats?.[key]) ? player.stats[key].toFixed(1) : '—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   root.querySelectorAll('.free-agent-player[data-free-agent-id]').forEach(button => {
     button.onclick = () => {
       const freeAgent = players.find(player => String(player.id) === String(button.dataset.freeAgentId));
@@ -1177,9 +1274,11 @@ function renderFreeAgents() {
   root.querySelectorAll('[data-free-agent-sort]').forEach(button => {
     button.onclick = () => {
       const key = button.dataset.freeAgentSort;
-      freeAgentState.sort = `${key}-${stat === key && direction === 'desc' ? 'asc' : 'desc'}`;
+      const tableScroll = root.querySelector('.table-scroll').scrollLeft;
+      freeAgentState.sort = nextPlayerSort(key, freeAgentState.sort);
       document.querySelector('#freeAgentSort').value = freeAgentState.sort;
       renderFreeAgents();
+      root.querySelector('.table-scroll').scrollLeft = tableScroll;
       root.querySelector(`[data-free-agent-sort="${key}"]`)?.focus({ preventScroll: true });
     };
   });
@@ -1193,6 +1292,8 @@ async function loadFreeAgents() {
     document.querySelector('#freeAgentTimestamp').textContent = `${payload.players.length} tracked players · Official NBA tracker · Retrieved ${new Date(payload.retrievedAt).toLocaleString()}${payload.statsSeason ? ` · Blocks and steals may use ${payload.statsSeason} NBA season averages` : ''}`;
     const status = document.querySelector('#freeAgentStatus'); const type = document.querySelector('#freeAgentType'); const position=document.querySelector('#freeAgentPosition'); const sort=document.querySelector('#freeAgentSort'); const search=document.querySelector('#freeAgentSearch'); status.value=freeAgentState.status;type.value=freeAgentState.type;
     position.innerHTML='<option value="all">All positions</option>'+[...new Set(payload.players.map(player=>player.position).filter(Boolean))].sort().map(value=>`<option>${escapeHtml(value)}</option>`).join('');
+    position.value = freeAgentState.position;
+    sort.value = freeAgentState.sort;
     status.onchange=()=>{freeAgentState.status=status.value;localStorage.setItem('freeAgentStatus',status.value);renderFreeAgents()}; type.onchange=()=>{freeAgentState.type=type.value;localStorage.setItem('freeAgentType',type.value);renderFreeAgents()}; position.onchange=()=>{freeAgentState.position=position.value;renderFreeAgents()};sort.onchange=()=>{freeAgentState.sort=sort.value;renderFreeAgents()};search.oninput=()=>{freeAgentState.query=search.value.trim().toLowerCase();renderFreeAgents()};
     renderFreeAgents();
   } catch (error) { document.querySelector('#freeAgentTable').innerHTML = errorState('The free-agent tracker is temporarily unavailable','free-agents'); }
@@ -1320,8 +1421,8 @@ async function openTeamInjuries(team) {
 }
 
 function openTeamMoves(team) {
-  const match = transactionState.data.find(item => item.team.abbreviation === team.abbreviation);
-  const linkedTeam = match?.team || team;
+  const match = transactionState.data.flatMap(moveTeams).find(entry => entry.abbreviation === team.abbreviation);
+  const linkedTeam = match || team;
   const id = String(linkedTeam.id);
   Object.assign(transactionState, { linkedTeam, team: id, type: 'all', contract: 'all', query: '', visible: 100 });
   const picker = document.querySelector('#transactionTeam');
@@ -1372,7 +1473,7 @@ async function renderTeamDashboard(roster) {
   const standing = standings?.conferences.flatMap(group => group.teams).find(entry => String(entry.id) === String(team.id));
   renderTeamHero(roster, standing, report);
   const injuries = report?.teams.find(entry => entry.abbreviation === team.abbreviation)?.injuries || [];
-  const moves = transactions?.transactions.filter(item => item.team.abbreviation === team.abbreviation && isOfficialMove(item)).slice(0, 3) || [];
+  const moves = transactions?.transactions.filter(item => moveTeams(item).some(entry => entry.abbreviation === team.abbreviation) && isOfficialMove(item)).slice(0, 3) || [];
   root.innerHTML = `<section class="team-summary-grid">
     <article class="panel team-season-record">
       <h2>Season splits</h2>

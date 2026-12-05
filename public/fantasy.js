@@ -38,6 +38,24 @@
   const player = id => league.players.find(player => player.id === id) || { id, name: 'Unknown player', position: '', team: '' };
   const teamName = id => league.teams.find(team => team.id === id)?.name || 'Bye';
   const me = () => league.teams.find(team => team.id === league.me);
+  let standingsBundle;
+  let standingsModule;
+  let standingsContainer;
+  function unmountStandings() {
+    standingsContainer = undefined;
+    standingsModule?.unmountStandings();
+  }
+  function renderStandings(container, standings) {
+    standingsContainer = container;
+    standingsBundle ||= import('./generated/fantasy-standings.js').then(module => {
+      standingsModule = module;
+    }).catch(() => {});
+    standingsBundle.then(() => {
+      if (standingsContainer !== container || !container.isConnected) return;
+      if (standingsModule) standingsModule.renderStandings(container, standings);
+      else container.textContent = 'Standings are temporarily unavailable.';
+    });
+  }
   function heading() {
     $('#leagueHeading').innerHTML = `<div class="fantasy-heading"><div><p class="eyebrow">${html(league.status === 'lobby' ? 'LEAGUE LOBBY' : league.status === 'draft' ? 'DRAFT ROOM' : 'HEAD-TO-HEAD POINTS')}</p><h1>${html(league.name)}</h1><p>${html(me().name)} · ${league.teams.length}/${league.capacity} managers · ${league.rosterSize} roster spots · ${league.starters} starters</p></div><div class="fantasy-invite"><p>Invite your friends</p><code>${html(league.id)}</code> <button class="secondary-action" id="copyInvite">Copy invite link</button><p class="fantasy-help">${league.status === 'lobby' ? 'Anyone with this invite can join until the draft starts.' : 'League membership is locked for this draft and season.'}</p></div></div>`;
   }
@@ -50,6 +68,7 @@
     const nextSignature = JSON.stringify([league.id, league.status, league.picks.length, league.teams.map(team => [team.id, team.roster, team.ir, team.todayLineup, team.nextLineup]), league.startDate, league.nextDate, league.claims, league.trades, league.waivers, league.playoffs, league.queue]);
     if (signature === nextSignature) { updateScores(); return; }
     signature = nextSignature;
+    unmountStandings();
     const root = $('#leagueContent');
     if (league.status === 'lobby') {
       root.innerHTML = `<div class="fantasy-columns"><section class="fantasy-card"><h2>The managers</h2>${managers()}<p>Send the invite link to your friends. Starting the draft locks membership and scoring settings.</p>${league.me === league.commissioner ? `<button id="startDraft" class="primary-action" ${league.teams.length < 2 ? 'disabled' : ''}>Start snake draft</button>` : '<p>Waiting for the commissioner to start the draft.</p>'}</section><section class="fantasy-card"><h2>League rules</h2><p>${league.weeks} matchups, seven days each. Scoring starts the day after the draft finishes.</p><p>PTS 1 · REB 1.2 · AST 1.5 · STL 3 · BLK 3 · TO −1</p><p>${league.starters} utility starters. Lineups lock at midnight New York time. Set tomorrow’s lineup today; it carries forward until changed.</p><p>${league.rules.waiverHours ? `${league.rules.waiverHours}-hour waivers for dropped players` : 'First-come adds/drops'}. ${league.rules.irSlots} IR slots. ${league.rules.playoffTeams || 'No'} playoff teams. Automatic picks follow your queue, then alphabetical order.</p></section></div>`;
@@ -94,7 +113,7 @@
     const match = league.matchup;
     const points = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
     $('#matchups').innerHTML = `<h2>Week ${match.week} matchups</h2><p>${html(match.dates[0])} – ${html(match.dates.at(-1))} · ${match.complete ? 'Final' : 'Provisional'}</p>${match.pairs.map(([a, b]) => `<div class="fantasy-match"><div>${html(teamName(a))}<strong>${a ? points.format(match.totals[a] || 0) : '—'}</strong></div><em>VS</em><div>${html(teamName(b))}<strong>${b ? points.format(match.totals[b] || 0) : '—'}</strong></div></div>`).join('')}<p class="fantasy-help">${league.sync ? `Last checked ${html(new Date(league.sync.at).toLocaleString())}.${league.sync.errors.length ? ' Some NBA statistics are unavailable. Previous scores are retained.' : ''}${league.sync.remaining ? ` ${league.sync.remaining} previous days await final statistics or catch-up.` : ''}` : 'Waiting for the first box-score update.'} Scores refresh about every minute while this league is open, and through configured background jobs when closed. Final results require all seven days to be complete.</p>`;
-    $('#standings').innerHTML = `<h2>Standings</h2><p>${league.standings.completedWeeks} completed matchup weeks. Points below include finalized weeks only.</p><div class="table-scroll"><table><thead><tr><th>Team</th><th>W</th><th>L</th><th>T</th><th>Points</th></tr></thead><tbody>${league.standings.rows.map(row => `<tr><td>${html(row.name)}</td><td>${row.wins}</td><td>${row.losses}</td><td>${row.ties}</td><td>${points.format(row.points)}</td></tr>`).join('')}</tbody></table></div>`;
+    renderStandings($('#standings'), league.standings);
     $('#activity').innerHTML = activity();
   }
   function renderPool() {
@@ -145,7 +164,7 @@
     event.preventDefault(); const value = new FormData(event.currentTarget).get('recovery').trim();
     perform(async () => { const match = value.match(/^([a-f0-9]{18})\.([\w-]{32})$/); if (!match) throw new Error('Enter the full private recovery key, including the league code and dot.'); enter(await request(`leagues/${match[1]}`, { token: match[2] }), match[2]); $('#recoverTeam').reset(); });
   };
-  $('#allLeagues').onclick = () => { generation++; league = null; key = ''; signature = ''; $('#leagueView').hidden = true; $('#welcome').hidden = false; history.replaceState(null, '', location.pathname); notice(); savedList(); };
+  $('#allLeagues').onclick = () => { unmountStandings(); generation++; league = null; key = ''; signature = ''; $('#leagueView').hidden = true; $('#welcome').hidden = false; history.replaceState(null, '', location.pathname); notice(); savedList(); };
   $('#showRecovery').onclick = recovery;
   $('#closeRecovery').onclick = () => { $('#recoveryDialog').close(); $('#recoveryValue').value = ''; };
   $('#recoveryDialog').addEventListener('close', () => { $('#recoveryValue').value = ''; });

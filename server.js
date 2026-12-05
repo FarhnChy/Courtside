@@ -7,7 +7,7 @@ const { loadAwards } = require('./lib/awards');
 const sharedStore = require('./lib/fantasy-store').createStore();
 const fantasy = require('./lib/fantasy').createFantasy({ store: sharedStore, provider: espn });
 const fantasyHandler = require('./lib/fantasy-api').createFantasyHandler({ store: sharedStore, fantasy });
-const { createMoveFeed, mergeMoves, moveType } = require('./lib/nba-moves');
+const { createMoveFeed, mergeMoves, groupOfficialTrades, moveType } = require('./lib/nba-moves');
 const officialMoveFeed = createMoveFeed();
 const backgroundJobs = require('./lib/background-jobs').createBackgroundJobs({ store: sharedStore, fantasy, moves: officialMoveFeed, news: () => espn.news() });
 const offseasonContracts = require('./data/offseasonContracts');
@@ -355,7 +355,11 @@ async function routeRequest(req, res) {
     catch (error) { return json(res, 502, { error: 'Injury report unavailable', detail: error.message }); }
   }
   if (urlPath === '/api/transactions') {
-    try { return json(res, 200, await transactionsWithRosterReconciliation()); }
+    try {
+      const payload = await transactionsWithRosterReconciliation();
+      const transactions = groupOfficialTrades(payload.transactions);
+      return json(res, 200, { ...payload, transactions, count: transactions.length });
+    }
     catch (error) { return json(res, 502, { error: 'Transactions unavailable', detail: error.message }); }
   }
   if (urlPath === '/api/news') {

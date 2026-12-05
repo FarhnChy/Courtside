@@ -95,6 +95,8 @@ npm run audit:data   # Check saved data snapshots for stale dates
 
 On Windows PowerShell, use `npm.cmd` if script execution settings prevent `npm` from running.
 
+The fantasy league standings panel uses React and TypeScript. `npm run build` type-checks it and writes the browser bundle. The dev, test, and Vercel build commands run that step automatically.
+
 ## Project files and deployment
 
 | Location | What it contains |

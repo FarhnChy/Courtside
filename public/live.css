@@ -265,7 +265,12 @@
 .hub-about a { color: var(--blue); font-size: 11px; }
 .hub-about p { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .player-profile-head { display: flex; align-items: center; gap: 18px; }
-.player-profile-head > img { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; background: var(--surface2); }
+.player-profile-head > img:not(.player-team-watermark) { width: 90px; height: 90px; border-radius: 50%; object-fit: cover; background: var(--surface2); }
+.player-profile-head.has-team-watermark { position: relative; isolation: isolate; overflow: hidden; padding: 14px 16px; border-radius: 10px; background: var(--surface2); }
+.player-dialog > .dialog-close { z-index: 1; }
+.player-team-watermark { position: absolute; z-index: -1; inset-inline-end: 5%; top: 50%; width: clamp(125px, 30%, 230px); height: auto; transform: translateY(-50%) rotate(-10deg); opacity: .16; pointer-events: none; }
+:root[data-theme="light"] .player-team-watermark { opacity: .12; }
+@media (max-width: 600px) { .player-profile-head .player-team-watermark { inset-inline-end: 0; opacity: .09; } }
 .profile-placeholder { display: grid; place-items: center; flex: 0 0 90px; width: 90px; height: 90px; border-radius: 50%; background: var(--surface2); color: var(--muted); font: 600 25px Oswald; }
 .compact-empty { padding: 22px 10px; }
 .player-profile-head h2 { margin: 2px 0; font: 600 28px Oswald; }
@@ -468,8 +473,21 @@
 .free-agent-table { width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 14px; }
 .free-agent-table th, .free-agent-table td { padding: 10px 11px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .free-agent-table th:first-child, .free-agent-table td:first-child { text-align: left; }
-.free-agent-table th button { background: none; border: 0; padding: 4px 0; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
-.free-agent-table th button:hover, .free-agent-table th[aria-sort] button { color: var(--blue); }
+.free-agent-table th button, .roster-table th button { background: none; border: 0; padding: 4px 0; color: var(--text); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.free-agent-table th button:hover, .free-agent-table th[aria-sort] button,
+.roster-table th button:hover, .roster-table th[aria-sort] button { color: var(--blue); }
+.home-scoreboard { padding: 20px; }
+.home-scoreboard h2 { margin: 0 0 12px; }
+.home-link { text-decoration: none; }
+.home-games, .home-destinations { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 12px; }
+.home-game { border: 1px solid var(--line); border-radius: 8px; padding: 12px; }
+.home-game p { margin: 0 0 8px; }
+.home-game div { display: grid; align-items: center; grid-template-columns: 26px 1fr auto; gap: 8px; min-height: 34px; }
+.home-game b { font-variant-numeric: tabular-nums; }
+.home-destinations { margin-top: 14px; }
+.home-destinations a { display: grid; gap: 5px; padding: 16px; color: var(--text); text-decoration: none; }
+.home-destinations a:hover { border-color: var(--blue); }
+.home-destinations span { font-size: 14px; color: var(--muted); }
 .fa-type, .fa-option { display: inline-block; border-radius: 20px; padding: 4px 7px; font-size: 11px; font-weight: 700; }
 .fa-type.ufa { color: var(--blue); background: rgba(90,168,255,.12); }
 .fa-type.rfa { color: var(--gold); background: rgba(255,204,102,.12); }

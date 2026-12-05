@@ -128,7 +128,7 @@ async function run() {
   const manager = { id: 'manager', roster: ['a', 'b'], ir: [], todayLineup: ['a'], nextLineup: ['a'] };
   const content = { innerHTML: '', insertAdjacentHTML(_, html) { this.innerHTML += html; } };
   const renderContext = vm.createContext({ signature: '', html: String, heading() {}, activity: () => '', advancedPanels: () => '',
-    renderPool() {}, updateScores() {}, me: () => manager, player: id => ({ name: id }), $: () => content,
+    renderPool() {}, updateScores() {}, unmountStandings() {}, me: () => manager, player: id => ({ name: id }), $: () => content,
     league: { id: 'league', me: manager.id, status: 'active', picks: [], teams: [manager], matchup: { week: 1 }, rules: {}, nextDate: '2026-11-04' } });
   vm.runInContext(fantasySource.slice(fantasySource.indexOf('  function render()'), fantasySource.indexOf('  function updateScores()')), renderContext);
   renderContext.render();

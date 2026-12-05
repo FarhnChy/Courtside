@@ -6,6 +6,8 @@ coverage/
 .fantasy-data/
 .tracker-data/
 dist/
+/public/generated/
+/node_modules
 .DS_Store
 Thumbs.db
 .visual-profile-*/

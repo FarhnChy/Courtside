@@ -17,7 +17,7 @@
     const urls = [`/api/schedule?start=${dateValue(new Date())}&days=14`, '/api/injuries','/api/transactions','/api/news'];
     const [schedule, injuries, moves, news] = await Promise.all(urls.map(get));
     if (request !== state.request) return;
-    const matches = item => String(item.team?.id) === String(team.id) || item.team?.abbreviation === team.abbreviation;
+    const matches = item => (item.teams || [item.team]).some(entry => String(entry?.id) === String(team.id) || entry?.abbreviation === team.abbreviation);
     const next = (schedule?.days || []).flatMap(day=>day.games).filter(game=> !game.status.completed && [game.away,game.home].some(side=>String(side.id)===String(team.id))).sort((a,b)=>Date.parse(a.date)-Date.parse(b.date))[0];
     const hurt = injuries?.teams?.find(item=>String(item.id)===String(team.id) || item.displayName===team.displayName)?.injuries || [];
     const reports = (news?.updates || []).filter(item=>`${item.headline} ${item.description}`.toLowerCase().includes((team.name || team.displayName).toLowerCase())).slice(0,3);
@@ -55,9 +55,12 @@
         state.games.set(game.id,{status:current,closeSent:old?.closeSent || close});
       }
       if(moves && !moves.stale){
-        const relevant=(moves.transactions || []).filter(item=>String(item.team?.id)===String(team));
-        const ids=new Set(relevant.map(item=>item.id || `${item.date}:${item.description}`));
-        if(state.moves) for(const item of relevant) if(!state.moves.has(item.id || `${item.date}:${item.description}`))notify('moves',labels[status(item)],item.description);
+        const relevant = (moves.transactions || []).filter(item => isOfficialMove(item) && (item.teams || [item.team]).some(entry => String(entry?.id) === String(team)));
+        const keys = item => [item.id || `${item.date}:${item.description}`, ...(item.componentIds || [])];
+        const ids = new Set(relevant.flatMap(keys));
+        if (state.moves) for (const item of relevant) {
+          if (!keys(item).some(id => state.moves.has(id))) notify('moves', labels[status(item)], item.description);
+        }
         state.moves=ids;
       }
     } finally {state.polling=false;}
