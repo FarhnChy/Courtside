@@ -41,9 +41,15 @@ async function run() {
     assert.match(await home.text(), /COURTSIDE/);
     assert.equal(home.headers.get('x-frame-options'), 'SAMEORIGIN');
 
-    const logo = await fetch(`${base}/courtside.png`);
-    assert.equal(logo.status, 200);
-    assert.equal(logo.headers.get('content-type'), 'image/png');
+    for (const [file, type] of [
+      ['courtside-mark.svg', 'image/svg+xml'],
+      ['courtside-icon.svg', 'image/svg+xml'],
+      ['courtside-touch.png', 'image/png'],
+    ]) {
+      const asset = await fetch(`${base}/${file}`);
+      assert.equal(asset.status, 200, file);
+      assert.equal(asset.headers.get('content-type'), type, file);
+    }
   } finally {
     await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
   }
