@@ -24,6 +24,8 @@ If asked what makes it an analysis platform today, be precise: it has player his
 | `lib/nba-moves.js` | Official transaction and team-announcement collection, deduplication, and archive. |
 | `lib/fantasy-api.js` | Fantasy HTTP authentication, request validation, rate limits, and response handling. |
 | `lib/fantasy.js` | League creation/joining, drafts, daily lineups, scoring, standings, and public league views. |
+| `frontend/fantasy-standings.tsx` | React displays completed weeks and standings rows supplied by `public/fantasy.js`. Scoring stays on the server. |
+| `frontend/fantasy-intel.tsx` | React replaces the plain results count with a count and lineup tip. `public/fantasy-impact.js` still owns requests, filter state, sorting, cards and comparisons. |
 | `lib/fantasy-rules.js` | Timed picks, queues, waivers, trades, IR, and playoffs. |
 | `lib/fantasy-store.js` | Reads and atomic updates through local files or Upstash REST. |
 | `lib/background-jobs.js` | Shared worker lease, league discovery, bounded refresh batches, news snapshots. |
@@ -107,3 +109,7 @@ Start with `public/fantasy.html` to see the interface, then follow an action in 
 For NBA data, follow `loadScoreboard()` in `public/app.js` into the `/api/scoreboard` route in `server.js`, then into `scoreboard()` and `normalizeEvent()` in `lib/espn.js`.
 
 Before explaining any feature, answer four questions: What does the user do? Which API receives it? Which module applies the rule? Where does the result live?
+
+## React rendering
+
+The Intel summary receives three numeric props (`visible`, `total`, `out`) and keeps no filter state of its own. This keeps advice in one typed component without duplicating filter logic. The tradeoff is a second rendering path. A plain count works while React loads near the viewport or if loading fails. Run `npm run build` to generate both entry files and their shared React code under `public/generated/`.

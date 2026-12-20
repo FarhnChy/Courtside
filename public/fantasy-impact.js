@@ -1,4 +1,4 @@
-﻿// Fantasy impact uses live reports as prompts for investigation, not projections.
+﻿// Fantasy Intel uses live reports as prompts for investigation, not projections.
 (() => {
   const board = document.querySelector('#impactBoard');
   const sources = document.querySelector('#impactSources');
@@ -28,6 +28,27 @@
     if (!schedule) return null;
     return schedule.days.flatMap(day => day.games.filter(game => game.status?.state !== 'post' && [game.home, game.away].some(side => String(side.id) === String(team.id) || (team.abbreviation && side.abbreviation === team.abbreviation))).map(game => ({ date: day.date, opponent: (String(game.home.id) === String(team.id) || (team.abbreviation && game.home.abbreviation === team.abbreviation)) ? game.away.abbreviation : game.home.abbreviation })));
   }
+  // Keep the most recent filters if the user types while React downloads.
+  let latestSummary = null;
+  let renderIntel;
+  if (typeof IntersectionObserver !== 'undefined') {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      import('./generated/fantasy-intel.js').then(module => {
+        renderIntel = module.renderIntel;
+        renderIntel(count, latestSummary);
+      }).catch(() => { /* Keep the plain text count if the bundle is unavailable. */ });
+    }, { rootMargin: '600px' });
+    observer.observe(count);
+  }
+
+  function updateSummary(summary) {
+    latestSummary = summary;
+    if (renderIntel) renderIntel(count, summary);
+    else count.textContent = summary ? `${summary.visible} of ${summary.total} reported players` : '';
+  }
+
   function render() {
     const query = normalized(search.value.trim());
     const allRows = teams.flatMap(team => team.injuries.map(injury => ({team, injury})));
@@ -38,7 +59,8 @@
       && normalized(`${team.displayName} ${team.abbreviation} ${injury.player} ${injury.detail || ''} ${injury.shortComment || ''}`).includes(query)
     ).sort((a, b) => priority[statusGroup(a.injury.status)] - priority[statusGroup(b.injury.status)]
       || a.team.displayName.localeCompare(b.team.displayName) || a.injury.player.localeCompare(b.injury.player));
-    count.textContent = `${rows.length} of ${allRows.length} reported players | Out first, then availability and team`;
+    updateSummary({ visible: rows.length, total: allRows.length,
+      out: rows.filter(({ injury }) => statusGroup(injury.status) === 'out').length });
     const schedules = new Map(teams.map(team => [team.id, upcoming(team)]));
     board.innerHTML = rows.length ? rows.map(({team, injury}, index) => {
       const games = schedules.get(team.id);
@@ -89,8 +111,8 @@
     refresh.disabled = true;
     rosters.clear();
     profiles.clear();
-    count.textContent = '';
-    board.innerHTML = '<div class="panel empty-state">Loading fantasy impact…</div>';
+    updateSummary(null);
+    board.innerHTML = '<div class="panel empty-state">Loading Fantasy Intel…</div>';
     sources.textContent = 'Loading injury and schedule data…';
     const [injuries, games] = await Promise.allSettled([get('/api/injuries'), get(`/api/schedule?start=${localDate(new Date())}&days=7`)]);
     refresh.disabled = false;

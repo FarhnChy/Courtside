@@ -87,7 +87,10 @@ async function run() {
         filter.value = 'out';
         filter.dispatchEvent(new Event('change'));
       })()`);
-      assert.equal(await target.evaluate('document.querySelector("#impactCount").textContent.startsWith("1 of 2")'), true);
+      await target.wait('document.querySelector("#impactCount strong")?.textContent.startsWith("1 of 2")');
+      assert.match(await target.evaluate('document.querySelector("#impactCount").textContent'), /1 out. Check your bench/);
+      await target.evaluate('document.querySelector("#clearImpactFilters").click()');
+      await target.wait('document.querySelector("#impactCount strong")?.textContent.startsWith("2 of 2")');
       assert.equal(await target.evaluate('document.querySelector("#impactBoard").textContent.includes("3 upcoming games")'), true);
       await target.evaluate('document.querySelector(".impact-replacements").click()');
       await target.wait('document.querySelectorAll("[data-candidate-compare]").length === 2');

@@ -20,7 +20,7 @@
     <div class="brand"><a class="brand-logo-link" href="#home" aria-label="Courtside home"><img class="brand-logo-image" src="courtside-mark.svg" alt=""><span class="brand-wordmark">Courtside</span></a></div>
     <div class="global-search"><button id="searchButton" aria-label="Search Courtside" aria-haspopup="dialog" aria-controls="searchDialog" aria-expanded="false">⌕ <span>Search</span></button></div>
     <nav id="nav" aria-label="Main navigation">
-      <button data-view="fantasyImpact">Fantasy impact</button>
+      <button data-view="fantasyImpact">Fantasy Intel</button>
       <button data-view="scores">Scores</button>
       <button data-view="scheduleView">Schedule</button>
       <button data-view="standings">Standings</button>
@@ -51,16 +51,16 @@
         <a class="panel" href="#standings"><strong>Standings</strong><span>Conference records and playoff positions</span></a>
         <a class="panel" href="#injuries"><strong>Injuries</strong><span>Player status and expected returns</span></a>
         <a class="panel" href="#moves"><strong>Moves Tracker</strong><span>Official trades, signings, and announcements</span></a>
-        <a class="panel" href="#fantasy"><strong>Fantasy Impact</strong><span>Injuries, schedules, and roster decisions</span></a>
+        <a class="panel" href="#fantasy"><strong>Fantasy Intel</strong><span>Injuries, schedules, and roster decisions</span></a>
       </div>
     </section>
     <section id="fantasyImpact" class="view">
-      <div class="section-heading"><div><h1>Fantasy impact</h1></div><button class="refresh-button" id="refreshImpact" type="button">Refresh</button></div>
+      <div class="section-heading"><div><h1>Fantasy Intel</h1></div><button class="refresh-button" id="refreshImpact" type="button">Refresh</button></div>
       <p class="muted impact-feed-status" id="impactSources" role="status">Loading injuries and schedules…</p>
       <section class="panel impact-intro" id="impactDemo" hidden>
         <h2>Sample-data demo</h2>
         <details><summary>Walk through an injury and compare two players</summary><p>Find Alex Morgan, check Boston's upcoming games, then explore possible replacements. Add Jordan Reed and Casey Brooks to the comparison and select <strong>Compare</strong>.</p></details>
-        <p>The injuries, schedules, and player statistics in this walkthrough are fictional. <a href="./#fantasy">Open Fantasy impact with live feeds</a>.</p>
+        <p>The injuries, schedules, and player statistics in this walkthrough are fictional. <a href="./#fantasy">Open Fantasy Intel with live feeds</a>.</p>
       </section>
       <div class="panel impact-controls">
         <div><label for="impactSearch">Player or team</label><input id="impactSearch" class="team-picker" type="search" placeholder="Search name, team, or injury"></div>
@@ -69,7 +69,7 @@
         <button id="clearImpactFilters" class="secondary-action" type="button">Clear filters</button>
       </div>
       <p id="impactCount" class="muted" role="status"></p>
-      <div id="impactBoard" class="impact-grid"><div class="panel empty-state">Loading fantasy impact...</div></div>
+      <div id="impactBoard" class="impact-grid"><div class="panel empty-state">Loading Fantasy Intel...</div></div>
     </section>
 
     <section id="scores" class="view">
