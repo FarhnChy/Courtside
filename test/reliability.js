@@ -42,6 +42,12 @@ async function run() {
     mismatch = true;
     await assert.rejects(espn.scoreboard(date, { verify: true }), /coverage/, 'disagreeing feeds must not finalize a day');
     mismatch = false;
+    board.events = [{ id: '123456789', status: { type: { state: 'post', completed: 'false' } },
+      competitions: [{ competitors: [{ homeAway: 'home', team: { id: '1' } }, { homeAway: 'away', team: { id: '2' } }] }] }];
+    time += 16000;
+    await assert.rejects(espn.scoreboard(date, { verify: true }), /incomplete/, 'string flags are not final');
+    board.events = [];
+    time += 16000;
     await espn.injuries(); await espn.summary('123456789');
     const market = await finance.freeAgents();
     assert.equal(market.players[0].espnId, '42');
@@ -81,10 +87,11 @@ async function run() {
   const store = { mode: 'memory', read: async id => structuredClone(documents.get(id) || null), update: async (id, change) => {
     const value = change(structuredClone(documents.get(id) || null)); documents.set(id, structuredClone(value)); return value;
   } };
+  let outage = false;
   let now = new Date('2026-11-01T17:00:00Z'), confirmed = false, games = [], finalSummary = false, bothTeams = false;
   const section = id => ({ labels: ['PTS', 'REB', 'AST', 'STL', 'BLK', 'TO'], athletes: [{ id, stats: ['10', '0', '0', '0', '0', '0'] }] });
   const fantasy = createFantasy({ store, clock: () => now, catalogLoader: async () => Array.from({ length: 4 }, (_, i) => ({ id: String(i), name: `Player ${i}` })),
-    provider: { scoreboard: async (_, options) => { assert.equal(options.verify, true); return { coverageComplete: confirmed, games }; },
+    provider: { scoreboard: async (_, options) => { assert.equal(options.verify, true); if (outage) throw new Error('ESPN offline'); return { coverageComplete: confirmed, games }; },
       summary: async () => ({ game: { status: { completed: finalSummary } }, boxscore: [
         { team: { id: 'A' }, sections: [section('0')] }, ...(bothTeams ? [{ team: { id: 'B' }, sections: [section('1')] }] : [])
       ] }) } });
@@ -113,6 +120,22 @@ async function run() {
   league = await fantasy.sync(league.id, keys[0]);
   assert.equal(league.sync.errors.length, 0);
   assert.equal(Object.values((await store.read(league.id)).scores['2026-11-02'].totals).reduce((a, b) => a + b, 0), 20);
+  const savedDay = async () => (await store.read(league.id)).scores['2026-11-02'];
+  const previous = await savedDay();
+  for (const invalid of [{ state: 'in', completed: true }, { state: 'post', completed: 'false' }]) {
+    games[0].status = invalid;
+    now = new Date(+now + 61000);
+    assert.ok((await fantasy.sync(league.id, keys[0])).sync.errors.length);
+    assert.deepEqual(await savedDay(), previous);
+  }
+  games[0].status = { state: 'post', completed: true };
+  outage = true;
+  now = new Date(+now + 61000);
+  assert.ok((await fantasy.sync(league.id, keys[0])).sync.errors.length);
+  assert.deepEqual(await savedDay(), previous);
+  outage = false;
+  now = new Date(+now + 61000);
+  assert.deepEqual((await fantasy.sync(league.id, keys[0])).sync.errors, []);
 
   const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
   const profileNode = { innerHTML: '', showModal() {} }, fetched = [];

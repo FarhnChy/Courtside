@@ -120,6 +120,8 @@ async function run() {
       await owner.evaluate('document.querySelector("#autoPick").click()');
     }
     await owner.wait('Boolean(document.querySelector("#lineupForm"))');
+    await owner.wait('document.querySelectorAll("#standings tbody tr").length === 2');
+    assert.match(await owner.evaluate('document.querySelector("#standings").innerText'), /0 completed matchup weeks/);
     await send('Page.bringToFront', {}, friend.sessionId);
     await friend.wait('Boolean(document.querySelector("#lineupForm"))');
     await send('Page.bringToFront', {}, owner.sessionId);
