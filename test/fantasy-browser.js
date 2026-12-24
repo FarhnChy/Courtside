@@ -159,6 +159,13 @@ async function run() {
       await target.evaluate('document.querySelector("#clearImpactFilters").click()');
       await target.wait('document.querySelector("#impactCount strong")?.textContent.startsWith("2 of 2")');
       assert.equal(await target.evaluate('document.querySelector("#impactBoard").textContent.includes("3 upcoming games")'), true);
+      const neighborHeight = await target.evaluate('document.querySelectorAll(".impact-card")[1].offsetHeight');
+      await target.evaluate('document.querySelector(".impact-replacements").click()');
+      await target.wait('document.querySelectorAll("[data-candidate-compare]").length === 2');
+      assert.equal(await target.evaluate('document.querySelectorAll(".impact-card")[1].offsetHeight'), neighborHeight);
+      assert.ok(await target.evaluate('document.querySelector(".impact-result").clientHeight <= 360'));
+      await target.evaluate('document.querySelector(".impact-replacements").click()');
+      assert.equal(await target.evaluate('document.querySelector(".impact-result").hidden'), true);
       await target.evaluate('document.querySelector(".impact-replacements").click()');
       await target.wait('document.querySelectorAll("[data-candidate-compare]").length === 2');
       await target.evaluate('document.querySelectorAll("[data-candidate-compare]").forEach(button => button.click())');

@@ -549,7 +549,40 @@
 .impact-card p { line-height: 1.5; }
 .impact-schedule { padding: 12px 0; margin: 12px 0; border-top: 1px solid #53617455; border-bottom: 1px solid #53617455; }
 .impact-schedule small, .impact-result small { display: block; margin-top: 6px; line-height: 1.5; }
-.impact-result { margin-top: 14px; }
+.impact-grid { align-items: start; }
+.impact-result {
+  max-height: min(360px, 48vh);
+  overflow-y: auto;
+  margin-top: 14px;
+  padding-right: 6px;
+  scrollbar-color: #e88a43 transparent;
+}
+.impact-result > p:first-child { margin: 0; }
+.impact-loading { display: inline-flex; align-items: center; gap: 10px; padding: 8px 0; }
+.impact-loading::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 46%, #28180e 46% 54%, transparent 54%),
+    linear-gradient(transparent 46%, #28180e 46% 54%, transparent 54%),
+    radial-gradient(circle at -30% 50%, transparent 43%, #28180e 44% 48%, transparent 49%),
+    radial-gradient(circle at 130% 50%, transparent 43%, #28180e 44% 48%, transparent 49%) #ff903d;
+}
+@keyframes impact-dribble {
+  from { transform: translateY(-6px) rotate(-25deg); }
+  to { transform: translateY(5px) scaleY(.9); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .impact-loading::before { animation: impact-dribble .38s ease-in infinite alternate; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .impact-card:hover {
+    border-color: #e88a4380;
+    background-image: radial-gradient(220px circle at var(--spot, center), #ff903d17, transparent);
+  }
+}
 /* Team identity and standings */
 .injury-team-header { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; }
 .injury-team-header .injury-team-logo { width: 52px; height: 52px; object-fit: contain; margin: 0; }

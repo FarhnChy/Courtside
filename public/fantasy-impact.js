@@ -12,6 +12,15 @@
   let teams = [], schedule = null;
   const localDate = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
   const safe = value => escapeHtml(value);
+  const loading = message => `<span class="impact-loading" role="status">${safe(message)}</span>`;
+  const spotlight = globalThis.matchMedia?.('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+  board.addEventListener('pointermove', event => {
+    if (!spotlight?.matches) return;
+    const card = event.target.closest('.impact-card');
+    if (!card) return;
+    const bounds = card.getBoundingClientRect();
+    card.style.setProperty('--spot', `${event.clientX - bounds.left}px ${event.clientY - bounds.top}px`);
+  });
   const portrait = (name, headshot) => `<span class="impact-portrait" aria-hidden="true"><span class="impact-portrait-fallback">${safe(String(name || '?').trim().split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase())}</span>${headshot ? `<img src="${safe(headshot)}" alt="" loading="lazy">` : ''}</span>`;
   board.addEventListener('error', event => { if (event.target.matches('.impact-portrait img')) event.target.remove(); }, true);
   const get = async url => { const response = globalThis.courtsideDemoResponse?.(url) ?? await fetch(url); if (!response.ok) throw new Error('Unavailable'); return response.json(); };
@@ -71,8 +80,14 @@
     board.querySelectorAll('.impact-replacements').forEach(button => button.addEventListener('click', async () => {
       const {team, injury} = rows[Number(button.dataset.index)];
       const result = button.nextElementSibling;
-      if (!result.hidden) { result.hidden = true; button.setAttribute('aria-expanded','false'); return; }
-      result.hidden = false; button.setAttribute('aria-expanded','true'); result.textContent = 'Loading team roster…';
+      result.hidden = !result.hidden;
+      button.setAttribute('aria-expanded', String(!result.hidden));
+      button.textContent = result.hidden ? 'Explore possible replacements' : 'Hide replacements';
+      if (result.hidden) return;
+      result.tabIndex = 0;
+      result.setAttribute('role', 'region');
+      result.setAttribute('aria-label', `Replacements for ${injury.player}`);
+      result.innerHTML = loading('Loading team roster…');
       try {
         if (!/^\d+$/.test(String(team.id))) throw new Error('Roster unavailable');
         if (!rosters.has(team.id)) rosters.set(team.id, get(`/api/teams/${team.id}/roster`).catch(error => { rosters.delete(team.id); throw error; }));
@@ -84,7 +99,7 @@
           result.innerHTML = '<p>No available same-position teammates found in the roster data. Check the team rotation for alternatives.</p>';
           return;
         }
-        result.textContent = 'Loading candidate production...';
+        result.innerHTML = loading('Loading player stats…');
         const details = await Promise.all(candidates.map(async player => {
           if (!profiles.has(player.id)) profiles.set(player.id, get(`/api/players/${player.id}`).catch(error => { profiles.delete(player.id); throw error; }));
           try { return await profiles.get(player.id); } catch (_) { return null; }
@@ -112,7 +127,7 @@
     rosters.clear();
     profiles.clear();
     updateSummary(null);
-    board.innerHTML = '<div class="panel empty-state">Loading Fantasy Intel…</div>';
+    board.innerHTML = `<div class="panel empty-state">${loading('Loading Fantasy Intel…')}</div>`;
     sources.textContent = 'Loading injury and schedule data…';
     const [injuries, games] = await Promise.allSettled([get('/api/injuries'), get(`/api/schedule?start=${localDate(new Date())}&days=7`)]);
     refresh.disabled = false;
