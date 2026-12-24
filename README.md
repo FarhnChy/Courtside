@@ -22,6 +22,6 @@ I wanted to be able to open one site on game night, find what I needed, and get 
 
 I'm not trying to replace every sports app. I just want to make following basketball a little simpler and more enjoyable.
 
-**Free to use. No ads. Just basketball.**
+**Free to use. Just basketball.**
 
 [Visit Courtside](https://courtside.farhan.fyi/)
