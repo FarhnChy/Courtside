@@ -115,6 +115,16 @@ async function run() {
       await target.wait('document.querySelectorAll(".conference-table").length === 2');
       assert.match(await target.evaluate('document.querySelector(".conference-table h2").textContent'), /Western/);
       await capture(target, 'standings-' + size);
+      if (size === 'desktop') {
+        const point = await target.evaluate(`(() => {
+          const box = document.querySelector('#nav [data-view="scores"]').getBoundingClientRect();
+          return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        })()`);
+        await send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point }, target.sessionId);
+        await target.wait(`getComputedStyle(document.querySelector('#nav [data-view="scores"]'), '::before').opacity === '1'`);
+        assert.equal(await target.evaluate('document.querySelector("#nav .active").dataset.view'), 'standings');
+        await capture(target, 'navbar-hover');
+      }
       await target.evaluate('document.querySelector("#standingsDetails").click()');
       assert.equal(await target.evaluate('getComputedStyle(document.querySelector(".conference-table th:last-child")).display'), 'table-cell');
       await target.evaluate(`document.querySelector('[data-view="injuriesView"]').click()`);

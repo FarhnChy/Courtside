@@ -256,7 +256,36 @@ nav button {
   transition: color 160ms ease;
 }
 
-nav button:hover { color: var(--text); }
+/* Preview a tab without moving the active page underline. */
+#nav button { isolation: isolate; }
+#nav button::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 50% 0 auto;
+  height: 34px;
+  border-radius: 9px;
+  background: linear-gradient(115deg, #ed762524, #ed76250d);
+  box-shadow: inset 0 0 0 1px #ed762538;
+  opacity: 0;
+  transform: translateY(-50%) scale(.94);
+  pointer-events: none;
+}
+#nav button:focus-visible, #nav button:active { color: var(--text); }
+#nav button:is(:focus-visible, :active)::before {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+@media (hover: hover) {
+  #nav button:hover { color: var(--text); }
+  #nav button:hover::before {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #nav button::before { transition: opacity 140ms ease, transform 190ms ease-out; }
+}
 nav button.active { color: var(--text); }
 
 @media (min-width: 1101px) {
