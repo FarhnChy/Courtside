@@ -169,8 +169,8 @@ async function run() {
   const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
   const profileNode = { innerHTML: '', showModal() {} }, fetched = [];
   const context = vm.createContext({ document: { querySelector: () => profileNode }, playerProfileHeader: () => '', profileFallbackStats: () => 'fallback',
-    renderAwards: () => '', rosterState: {}, fetchApi: async url => { fetched.push(url); return { ok: true, json: async () => ({ history: [] }) }; } });
-  vm.runInContext(app.slice(app.indexOf('async function openPlayerProfile('), app.indexOf("document.querySelector('#closePlayerDialog')")), context);
+    loadingState: () => '', pointsChart: () => '', renderAwards: () => '', rosterState: {}, fetchApi: async url => { fetched.push(url); return { ok: true, json: async () => ({ history: [] }) }; } });
+  vm.runInContext(app.slice(app.indexOf('let profileRequest ='), app.indexOf("document.querySelector('#closePlayerDialog')")), context);
   await context.openPlayerProfile('42', { name: 'Unmatched', idProvider: 'nba', espnId: null });
   assert.deepEqual(fetched, []);
   await context.openPlayerProfile('999', { name: 'Matched', idProvider: 'nba', espnId: '42' });

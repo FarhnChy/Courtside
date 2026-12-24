@@ -22,6 +22,33 @@ async function run() {
   const server = http.createServer((req, res) => {
     const route = new URL(req.url, 'http://localhost').pathname;
     // Fixed feeds let both layouts run without contacting the NBA.
+    if (route === '/api/players/1234') return res.end(JSON.stringify({
+      recentPoints: [19, 25, 12, 31, 21].map((points,i) => ({points, date:'2026-12-0'+(i+1)+'T18:00Z', opponent:'BOS'})),
+      history: [{ season:'2026-27', team:'NY', values:{ PTS:'21.6' } }]
+    }));
+    if (route === '/api/scoreboard') {
+      const side = (abbreviation, name, score) => ({ abbreviation, name, score, displayName:name, record:'15-10' });
+      const game = { id:'123456', date:'2026-12-25T17:00Z', venue:'Madison Square Garden',
+        away:side('SA','Spurs',110), home:side('NY','Knicks',111),
+        status:{ state:'in',period:5,clock:'1:23' } };
+      return res.end(JSON.stringify({games:[game, {...game,id:'123457',status:{state:'post',completed:true,detail:'Final'}}]}));
+    }
+    if (route === '/api/games/123456') {
+      return res.end(JSON.stringify({ matchup: {
+        series:[{title:'Regular Season Series',summary:'New York leads 1–0',meetings:[
+          { date:'2026-11-12T20:00Z', teams:[{code:'SA',score:'99'},{code:'NY',score:'104'}] }
+        ]}],
+        teams:['SA','NY'].map((code,i) => ({ code, form:['W','L','W','W','L'],
+          averages:['111.2','42.1','25.0'], scorer:i ? 'Test Guard' : 'Test Forward' }))
+      }}));
+    }
+    if (route === '/api/schedule') {
+      const game = { id: '123456', date: '2026-12-25T17:00Z', status: { state: 'pre' },
+        away: { abbreviation: 'SA', displayName:'San Antonio Spurs' }, home: { abbreviation: 'NY', displayName: 'New York Knicks' },
+        venue: 'Madison Square Garden', venueLocation: 'New York, NY' };
+      return res.end(JSON.stringify({ days: ['2026-12-25','2027-02-21','2027-05-02'].map((date,i) =>
+        ({ date, count:1, games:[{ ...game, date:date+'T17:00Z', postseason:i===2 }] })), source: 'Fixture' }));
+    }
     if (route === '/api/awards') {
       const players = [{ rank: 1, player: 'Test Player', team: 'BOS', stats: '25 PPG' }];
       return res.end(JSON.stringify({ ladders: ['mvp', 'rookie', 'ppg'].map(id => ({
@@ -146,6 +173,35 @@ async function run() {
       assert.equal(await target.evaluate('document.querySelector("#futuresGrid time")'), null);
       assert.ok(await target.evaluate('document.querySelector(".race-mark").width >= 100'));
       await capture(target, 'awards-' + size);
+      await target.evaluate(`document.querySelector('[data-view="scheduleView"]').click()`);
+      await target.wait('document.querySelector(".schedule-game .watch-guide summary")');
+      assert.match(await target.evaluate('document.querySelector(".schedule-context").textContent'), /Madison Square Garden.*Home team · New York Knicks/);
+      await target.evaluate('document.querySelector(".watch-guide summary").click()');
+      assert.equal(await target.evaluate('document.querySelectorAll(".watch-guide[open] a").length'), 3);
+      assert.equal(await target.evaluate('document.querySelectorAll("#scheduleHub .holiday,#scheduleHub .phoenix,#scheduleHub .postseason").length'), 3);
+      assert.ok(await target.evaluate('document.documentElement.scrollWidth <= innerWidth'));
+      await capture(target, 'schedule-' + size);
+      await target.evaluate('document.querySelector(".schedule-game time").click()');
+      await target.wait('document.querySelector("#matchupDialog[open] .matchup-venue")');
+      await target.wait('Boolean(document.querySelector("#matchupDialog .matchup-history table"))');
+      assert.match(await target.evaluate('document.querySelector(".meeting").textContent'), /SA 99.*NY 104/);
+      assert.match(await target.evaluate('document.querySelector(".matchup-venue").innerText'), /Madison Square Garden\s+New York, NY\s+Home team · New York Knicks/);
+      assert.ok(await target.evaluate('document.querySelector("#matchupDialog").scrollWidth <= document.querySelector("#matchupDialog").clientWidth'));
+      await capture(target, 'matchup-' + size);
+      await target.evaluate('document.querySelector("#matchupDialog .dialog-close").click()');
+      assert.ok(await target.evaluate('document.activeElement.matches(".schedule-matchup")'));
+      await target.navigate(`${base}/#player/1234/Test%20Player`);
+      await target.wait('document.querySelectorAll(".recent-points i").length === 5');
+      await target.evaluate('document.querySelector(".personal-actions button").click()');
+      assert.match(await target.evaluate('document.querySelector("#personalPlayers").innerText'), /Favorite players/);
+      await capture(target, 'player-' + size);
+      await target.evaluate('document.querySelector("#closePlayerDialog").click()');
+      await target.wait('Boolean(document.querySelector(".home-game .on-air"))');
+      assert.match(await target.evaluate('document.querySelector(".home-game").textContent'), /OT · 1:23/);
+      assert.equal(await target.evaluate('document.querySelectorAll(".home-game .won").length'), 1);
+      await capture(target, 'home-' + size);
+      await target.evaluate('document.querySelector(".home-game").click()');
+      await target.wait('Boolean(document.querySelector("#matchupDialog[open] .meeting"))');
       await target.navigate(`${base}/?demo=1#fantasy`);
       await target.wait('document.querySelector("#impactBoard")?.textContent.includes("Alex Morgan")');
       assert.equal(await target.evaluate('document.querySelector("#impactDemo").hidden'), false);

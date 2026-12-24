@@ -643,7 +643,23 @@
 .news-story { display:flow-root; }
 .news-story .story-thumb { float:left; width:clamp(95px,18vw,180px); aspect-ratio:16/10; object-fit:cover; margin:0 16px 6px 0; border-radius:8px; }
 .story-thumb[src$=".svg"] { background:var(--surface2); object-fit:contain; padding:10px; }
-.watch-guide { margin:12px 0; font-size:14px; color:var(--muted); }
+.schedule-matchup { background:transparent; color:inherit; border:0; padding:0; font:inherit; cursor:pointer; text-align:left; }
+#matchupDialog { max-width:620px; }
+#matchupDialog .eyebrow { margin:0 24px 0 0; }
+#matchupTitle { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:10px; text-align:center; margin:24px 0; font-size:clamp(17px,4vw,24px); }
+#matchupTitle span { display:grid; justify-items:center; gap:10px; }
+#matchupTitle img { width:clamp(56px,15vw,92px); height:auto; margin:0; }
+#matchupTitle strong { color:var(--gold); }
+.matchup-venue { border-block:1px solid var(--line); padding:16px 0; margin-bottom:16px; text-align:center; line-height:1.6; }
+.matchup-venue strong { font-size:20px; }
+.matchup-venue small { color:var(--muted); }
+#matchupDialog .schedule-actions { justify-content:space-between; }
+.schedule-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:inherit; gap:12px; margin-top:5px; }
+.schedule-context { justify-content:end; }
+.watch-guide { font-size:13px; color:var(--muted); max-width:300px; }
+.watch-guide p { display:flex; flex-wrap:wrap; gap:12px; justify-content:inherit; margin:10px 0; }
+.watch-guide a:hover { text-decoration:underline; }
+@media (max-width: 850px) { .schedule-context { justify-content:start; } }
 .watch-guide summary, .watch-guide a { cursor:pointer; font-weight:700; color:var(--text); }
 
 /* Each side feeds into the Finals. */

@@ -1,51 +1,27 @@
 # Courtside
 
-Courtside helps NBA fans follow games and manage a private fantasy basketball league with friends. When a player is ruled out, you can check how often his team plays over the next seven days, compare possible replacements, and set your lineup.
+**NBA basketball, without the clutter.**
 
-[Open Courtside](https://courtside-nba-stat-tracking.vercel.app/) · [Explore Fantasy Intel](https://courtside-nba-stat-tracking.vercel.app/#fantasy) · [Run locally](#run-locally)
+I built Courtside because I got tired of switching between apps just to check a score, look up a player's stats, see who was out, or find out when my team played next.
 
-![Courtside’s NBA free-agent tracker showing player filters, availability, and season statistics](docs/screenshots/readme-desktop.webp)
+Courtside brings all of that together in one place. It's free, ad-free, and focused entirely on the NBA.
 
 ## What you can do
 
-- **Follow a game.** Browse the daily scoreboard, open a box score, and follow the play-by-play.
-- **Research a lineup decision.** Filter injury reports by team or status in Fantasy Intel. Check the next seven days of games and compare teammates who play the same position.
-- **Run a private league.** Invite friends, hold a snake draft, set daily lineups, and manage waivers and trades. Head-to-head matchups use NBA box scores. [League setup and scoring rules](docs/fantasy.md)
-- **Track roster moves.** Look up players, standings, and team rosters. Explore trades, free agents, contracts, and salary-cap information. [Transaction sources and coverage](docs/moves-tracker.md)
+- Follow live NBA scores, check upcoming games, and track the standings.
+- Explore player stats, team rosters, injury reports, and league leaders.
+- See which team is at home, check the arena, and explore free viewing options.
+- Follow the playoff bracket, keep up with NBA news, and explore league awards.
+- Create a private fantasy league with friends, manage your roster, and set your daily lineup.
 
-## How it works
+I'm still working on the fantasy side of Courtside. You can already go straight from an injury report to comparing possible replacements.
 
-| Layer | Responsibility |
-| --- | --- |
-| Browser | HTML, CSS, and JavaScript in `public/` handle navigation, filters, and player views. React and TypeScript components in `frontend/` render league standings and the Fantasy Intel summary. |
-| Node.js API | `server.js` handles browser requests. Modules in `lib/` fetch and normalize NBA data, cache responses, and check game results before finalizing fantasy scores. |
-| League storage | `lib/fantasy-store.js` saves leagues to local files during development or shared Upstash Redis storage when configured. |
+## Why Courtside?
 
-Vercel routes API requests through `api/index.js` to the same Node.js handler. See the [architecture guide](docs/architecture.md) and [background updates](docs/background-updates.md) for details.
+I wanted to be able to open one site on game night, find what I needed, and get back to watching the game without clicking through ads or signing up for a subscription.
 
-## Run locally
+I'm not trying to replace every sports app. I just want to make following basketball a little simpler and more enjoyable.
 
-Install Node.js 18 or newer and npm, then run the following commands.
+**Free to use. No ads. Just basketball.**
 
-```sh
-git clone https://github.com/FarhnChy/Courtside.git
-cd Courtside
-npm ci
-npm run dev
-```
-
-Open [localhost:3000](http://localhost:3000). The development command builds the React components before starting the server. On Windows PowerShell, use `npm.cmd` if script execution is blocked.
-
-**Try a lineup decision.** Open the [local sample-data demo](http://localhost:3000/?demo=1#fantasy), find Alex Morgan, and check Boston’s upcoming schedule. Select **Explore possible replacements** and compare Jordan Reed with Casey Brooks. The demo uses fictional data so you can try it even on a day without NBA games.
-
-Run `npm test` to build the frontend and check the API, data feeds, and fantasy rules. For an optional desktop and mobile walkthrough, run `node test/fantasy-browser.js` after the build with Node.js 22+ and Edge or Chromium installed.
-
-## Current work
-
-- Verify that scoring recovers from delayed box scores and feed outages without losing previously saved results.
-- Test simultaneous roster changes and league persistence with 5–10 managers.
-- Refine player comparisons, mobile navigation, and animations as more of the interface moves to React and TypeScript.
-
----
-
-Courtside is an independent project unaffiliated with the NBA or ESPN. Team names and logos belong to their respective owners.
+[Visit Courtside](https://courtside.farhan.fyi/)

@@ -2,6 +2,29 @@ const assert = require('node:assert/strict');
 const espn = require('../lib/espn');
 const finance = require('../lib/finance');
 
+async function checkChristmasSchedule() {
+  const originalFetch = global.fetch;
+  const events = [['SA','NY'], ['DEN','GS']].map(([away, home], i) => ({
+    id: String(i + 1), date: '2026-12-25T17:00Z',
+    competitions: [{ venue: { fullName: i ? 'Chase Center' : 'Madison Square Garden',
+      address: i ? undefined : { city: 'New York', state: 'NY' } },
+      competitors: [{ homeAway: 'away', team: { abbreviation: away } },
+        { homeAway: 'home', team: { abbreviation: home } }] }]
+  }));
+  global.fetch = async () => Response.json({ events });
+  try {
+    const { days: [day] } = await espn.scheduleWindow('2026-12-25', 1);
+    assert.equal(day.count, 5);
+    assert.equal(day.games.find(game => game.id === '1').venueLocation, 'New York, NY');
+    assert.equal(day.games.find(game => game.id === '1').venue, 'Madison Square Garden');
+    assert.equal(day.games.find(game => game.id === '2').venue, 'Chase Center');
+    assert.equal(day.games.filter(game => game.venue === '').length, 3);
+  } finally {
+    global.fetch = originalFetch;
+  }
+}
+checkChristmasSchedule().catch(error => { console.error(error); process.exitCode = 1; });
+
 const event = espn.normalizeEvent({
   id: '123456789', date: '2026-01-01T00:00Z', status: { period: 2, displayClock: '4:20', type: { state: 'in', completed: false, shortDetail: 'Q2' } },
   competitions: [{ venue: { fullName: 'Test Arena' }, competitors: [

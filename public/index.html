@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Oswald:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="live.css" />
+  <link rel="stylesheet" href="broadcast.css" />
   <link rel="stylesheet" href="pinned-score.css" />
   <link rel="stylesheet" href="features.css" />
 </head>
@@ -44,7 +45,9 @@
     <section id="homeView" class="view active-view">
       <div class="section-heading"><div><h1>Courtside</h1><p class="muted" id="homeDate"></p></div><a class="secondary-action home-link" href="#scores">All scores →</a></div>
       <section class="panel home-scoreboard" aria-labelledby="homeGamesTitle">
-        <h2 id="homeGamesTitle">Today’s NBA games</h2>
+        <div id="homeRibbon"></div>
+        <h2 id="homeGamesTitle">Today in the NBA</h2>
+        <p id="homeTotals" class="muted"></p>
         <div id="homeGames" class="home-games" aria-live="polite"><p class="muted">Loading today’s games…</p></div>
       </section>
       <div class="home-destinations">
@@ -53,6 +56,7 @@
         <a class="panel" href="#moves"><strong>Moves Tracker</strong><span>Official trades, signings, and announcements</span></a>
         <a class="panel" href="#fantasy"><strong>Fantasy Intel</strong><span>Injuries, schedules, and roster decisions</span></a>
       </div>
+      <section class="panel home-scoreboard" hidden><h2>My Courtside</h2><div id="personalPlayers"></div></section>
     </section>
     <section id="fantasyImpact" class="view">
       <div class="section-heading"><div><h1>Fantasy Intel</h1></div><button class="refresh-button" id="refreshImpact" type="button">Refresh</button></div>
@@ -75,6 +79,7 @@
     <section id="scores" class="view">
       <section id="favoriteDashboard" class="favorite-dashboard" hidden></section>
       <div class="section-heading"><div><h1>Daily games</h1></div><p class="muted" id="feedStatus" role="status" aria-live="polite">Connecting to live data…</p></div>
+      <div id="scoreRibbon"></div>
       <div class="score-grid" id="scoreGrid"></div>
       <div class="dashboard-grid">
         <section class="panel game-center" id="gameCenter" aria-live="polite" aria-busy="false"></section>
@@ -92,10 +97,22 @@
 
     <section id="scheduleView" class="view">
       <div class="section-heading"><div><h1>Schedule hub</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="schedule">Refresh</button><input class="team-picker" id="scheduleStart" type="date" aria-label="Schedule start date"><select class="team-picker" id="scheduleRange" aria-label="Schedule range"><option value="7">7 days</option><option value="14">14 days</option></select><select class="team-picker" id="scheduleTeam" aria-label="Filter schedule by team"><option value="all">All teams</option></select><select class="team-picker" id="scheduleStatus" aria-label="Filter schedule by status"><option value="all">All games</option><option value="pre">Scheduled</option><option value="in">Live</option><option value="post">Final</option></select></div></div>
-      <section class="panel schedule-panel"><p class="muted" id="scheduleTimestamp">Loading released schedule...</p><details class="watch-guide"><summary>Free viewing options</summary>
-        <p><a href="https://www.youtube.com/@NBA" target="_blank" rel="noopener noreferrer">NBA highlights ↗</a> · <a href="https://streamfree.top/" target="_blank" rel="noopener noreferrer nofollow">StreamFree ↗</a> (independent site)</p>
-        <p>Live coverage and rights vary. External streams are unverified. Consider an ad blocker and avoid downloads or permission prompts.</p>
-      </details><div id="scheduleHub"></div></section>
+      <section class="panel schedule-panel">
+        <p class="muted" id="scheduleTimestamp">Loading released schedule...</p>
+        <template id="scheduleWatch">
+          <details class="watch-guide">
+            <summary>Where to watch</summary>
+            <p>
+              <a href="https://streamfree.top/" target="_blank" rel="noopener noreferrer nofollow">StreamFree ↗</a>
+              <a href="https://sports4u.st/" target="_blank" rel="noopener noreferrer nofollow">Sports4U ↗</a>
+              <a href="https://ppv.st/" target="_blank" rel="noopener noreferrer nofollow">PPV.st ↗</a>
+            </p>
+            <small>External sites. Coverage varies. Avoid downloads and permission prompts.</small>
+          </details>
+        </template>
+        <div id="scheduleHub"></div>
+        <dialog id="matchupDialog" class="player-dialog" aria-labelledby="matchupTitle"></dialog>
+      </section>
     </section>
 
     <section id="predict" class="view">
@@ -193,12 +210,15 @@
     </div>
   </dialog>
   <dialog id="playerDialog" class="player-dialog" aria-labelledby="playerDialogTitle"><button class="dialog-close" id="closePlayerDialog" aria-label="Close player profile">×</button><div id="playerProfile"></div></dialog>
-  <footer>COURTSIDE LABS <span>Independent basketball analytics concept · Not affiliated with the NBA or ESPN</span></footer>
+  <footer>COURTSIDE <span>Built by Farhan for NBA fans · Free to use. No ads. Just basketball.</span><span>Independent of the NBA and ESPN</span></footer>
   <script src="fantasy-analysis.js"></script>
   <script src="fantasy-demo.js"></script>
+  <script src="broadcast.js"></script>
   <script src="app.js"></script>
   <script src="features.js"></script>
   <script src="pinned-score.js"></script>
   <script src="fantasy-impact.js"></script>
+  <button type="button" id="backTop" class="secondary-action" hidden>↑ Top</button>
+  <script src="personal.js"></script>
 </body>
 </html>

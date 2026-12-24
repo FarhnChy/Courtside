@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "build": "tsc -p frontend && esbuild ./frontend/fantasy-standings.tsx ./frontend/fantasy-intel.tsx --bundle --splitting --minify --format=esm --jsx=automatic --target=es2022 --outdir=public/generated",
+    "build": "tsc -p frontend && esbuild ./frontend/fantasy-standings.tsx ./frontend/fantasy-intel.tsx ./frontend/matchup.tsx --bundle --splitting --minify --format=esm --jsx=automatic --target=es2022 --outdir=public/generated",
     "predev": "npm run build",
     "dev": "node server.js",
     "vercel-build": "npm run build",

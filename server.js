@@ -395,7 +395,14 @@ async function routeRequest(req, res) {
   const relative = path.relative(root, file);
   if (relative.startsWith('..') || path.isAbsolute(relative)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(file, (error, data) => {
-    if (error) { res.writeHead(404); return res.end('Not found'); }
+    if (error) {
+      if (req.headers.accept?.includes('text/html')) {
+        res.writeHead(404, { 'Content-Type':'text/html; charset=utf-8' });
+        return fs.readFile(path.join(root, '404.html'), (err, html) => res.end(err ? 'Not found' : html));
+      }
+      res.writeHead(404);
+      return res.end('Not found');
+    }
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'SAMEORIGIN' });
     res.end(data);
   });
