@@ -4,7 +4,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const espn = require('../lib/espn');
 const finance = require('../lib/finance');
-const { statLeaders, ladderArticles, parseLadder } = require('../lib/awards');
+const { statLeaders, completeLeaders, ladderArticles, parseLadder } = require('../lib/awards');
 const { requestHandler } = require('../server');
 const { createFantasy, secret } = require('../lib/fantasy');
 
@@ -19,6 +19,22 @@ async function run() {
   assert.equal(leaders[2].players.length, 0);
 
   const originalFetch = global.fetch, originalNow = Date.now;
+  try {
+    global.fetch = async () => { throw new Error('Offline'); };
+    const empty = statLeaders([], '2026-27');
+    const saved = await completeLeaders(empty, 2026);
+    assert.ok(saved.every(group => group.stale && group.players.length === 5 &&
+      group.players.every(player => player.id && player.stats.endsWith(group.id.toUpperCase()))));
+    assert.ok((await completeLeaders(statLeaders([], '2027-28'), 2027)).every(group => !group.players.length));
+    global.fetch = async () => Response.json({ requestedSeason:{year:2027}, leaders:{categories:[
+      { name:'pointsPerGame', leaders:rows.map(row => ({athlete:{id:row.id,displayName:row.name},value:32.5})) }
+    ]}});
+    const fallback = await completeLeaders(empty, 2026);
+    assert.equal(fallback[0].players[1].espnId, '1');
+    assert.equal(fallback[0].players[1].stats, '32.5 PPG');
+    assert.equal(fallback[0].players[1].id, undefined);
+    assert.equal(fallback[1].stale, true);
+  } finally { global.fetch = originalFetch; }
   let time = originalNow(), offline = false, mismatch = false;
   const optionalRequests = [];
   const date = '2026-11-02';

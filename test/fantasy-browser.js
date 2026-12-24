@@ -22,6 +22,14 @@ async function run() {
   const server = http.createServer((req, res) => {
     const route = new URL(req.url, 'http://localhost').pathname;
     // Fixed feeds let both layouts run without contacting the NBA.
+    const cleveland = {id:'5', abbreviation:'CLE', displayName:'Cleveland Cavaliers'};
+    if (route === '/api/teams') return res.end(JSON.stringify({teams:[cleveland]}));
+    if (route === '/api/teams/5/roster') return res.end(JSON.stringify({
+      team:cleveland, coaches:[], players:Array.from({length:12}, (_,i)=>({
+        id:String(i+1), name:'Roster Player ' + (i+1), jersey:String(i), position:'G',
+        age:25, height:'6 ft', weight:'185 lbs', experience:3, college:'Ohio', status:'Active', injuries:[]
+      }))
+    }));
     if (route === '/api/players/1234') return res.end(JSON.stringify({
       recentPoints: [19, 25, 12, 31, 21].map((points,i) => ({points, date:'2026-12-0'+(i+1)+'T18:00Z', opponent:'BOS'})),
       history: [{ season:'2026-27', team:'NY', values:{ PTS:'21.6' } }]
@@ -50,9 +58,10 @@ async function run() {
         ({ date, count:1, games:[{ ...game, date:date+'T17:00Z', postseason:i===2 }] })), source: 'Fixture' }));
     }
     if (route === '/api/awards') {
-      const players = [{ rank: 1, player: 'Test Player', team: 'BOS', stats: '25 PPG' }];
       return res.end(JSON.stringify({ ladders: ['mvp', 'rookie', 'ppg'].map(id => ({
-        id, title: id.toUpperCase(), players, date: '2026-12-01', url: 'https://www.nba.com/'
+        id, title: id.toUpperCase(), stale:id === 'rookie', date: '2026-12-01', url: 'https://www.nba.com/',
+        players:[{ rank:1, player:'Test Player', team:'BOS', stats:'25 PPG',
+          ...(id === 'ppg' ? {espnId:'3945274'} : {id:'1643411'}) }]
       })) }));
     }
     if (route === '/api/standings') {
@@ -138,7 +147,11 @@ async function run() {
     const owner = await page(); const friend = await page(true);
     for (const target of [owner, friend]) {
       const size = target === owner ? 'desktop' : 'mobile';
+      await send('Network.enable', {}, target.sessionId);
+      await send('Network.setBlockedURLs', { urls:['*cdn.nba.com/headshots/*','*espncdn.com/i/headshots/*'] }, target.sessionId);
       await target.navigate(`${base}/#standings`);
+      await target.wait('document.querySelector("#welcomeDialog")?.open');
+      await target.evaluate('document.querySelector("#skipWelcome").click()');
       await target.wait('document.querySelectorAll(".conference-table").length === 2');
       assert.match(await target.evaluate('document.querySelector(".conference-table h2").textContent'), /Western/);
       await capture(target, 'standings-' + size);
@@ -170,6 +183,11 @@ async function run() {
       if (size === 'mobile') assert.ok(await target.evaluate('document.querySelector(".playoff-bracket-layout").scrollLeft > 0'));
       await target.evaluate(`document.querySelector('[data-view="futures"]').click()`);
       await target.wait('document.querySelectorAll(".race-mark").length === 3');
+      // Check the generated URLs even when the browser falls back to initials offline.
+      const markup = await target.evaluate('document.querySelector("#futuresGrid").dataset.markup');
+      assert.match(markup, /cdn\.nba\.com\/headshots\/nba\/latest\/1040x760\/1643411\.png/);
+      assert.match(markup, /espncdn\.com\/i\/headshots\/nba\/players\/full\/3945274\.png/);
+      assert.match(await target.evaluate('document.querySelector("#futuresGrid").textContent'), /Showing saved rankings · 2026-12-01.*25 PPG/);
       assert.equal(await target.evaluate('document.querySelector("#futuresGrid time")'), null);
       assert.ok(await target.evaluate('document.querySelector(".race-mark").width >= 100'));
       await capture(target, 'awards-' + size);
@@ -202,6 +220,18 @@ async function run() {
       await capture(target, 'home-' + size);
       await target.evaluate('document.querySelector(".home-game").click()');
       await target.wait('Boolean(document.querySelector("#matchupDialog[open] .meeting"))');
+      await target.evaluate('document.querySelector("#matchupDialog .dialog-close").click()');
+      await target.evaluate(`document.querySelector('[data-view="teamsView"]').click()`);
+      await target.wait('Boolean(document.querySelector("#teamHero img.team-hero-mark"))');
+      assert.equal(await target.evaluate('document.querySelector(".cavs-archive").offsetWidth'), 0);
+      if (size === 'desktop') {
+        await send('Emulation.setDeviceMetricsOverride', {width:1878,height:935,deviceScaleFactor:1,mobile:false}, target.sessionId);
+        await target.wait('document.querySelector(".cavs-archive").offsetWidth > 0');
+        await target.evaluate('Promise.all(document.getAnimations().filter(a=>a.animationName==="rise-in").map(a=>a.finished)).then(()=>true)');
+        assert.ok(await target.evaluate('document.querySelector(".cavs-archive").getBoundingClientRect().right <= document.querySelector("#teamHero").getBoundingClientRect().left'));
+        await capture(target, 'cleveland-wide');
+        await send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false}, target.sessionId);
+      }
       await target.navigate(`${base}/?demo=1#fantasy`);
       await target.wait('document.querySelector("#impactBoard")?.textContent.includes("Alex Morgan")');
       assert.equal(await target.evaluate('document.querySelector("#impactDemo").hidden'), false);

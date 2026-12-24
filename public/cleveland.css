@@ -1,0 +1,66 @@
+/* Outside the 1280px content column. No extra artwork requests on other teams. */
+body:has(#teamsView.active-view #teamHero .team-hero-mark[src$="/cle.png"]) .cleveland-art {
+  display:block;
+  --wing:calc(50vw - 640px);
+  --wine:#762038;
+  --trim:#deb875;
+}
+.cleveland-art aside {
+  position:fixed;
+  top:112px;
+  width:var(--wing);
+  height:min(780px,calc(100vh - 142px));
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:space-between;
+  text-align:center;
+  pointer-events:none;
+  background:radial-gradient(ellipse closest-side,#75223b2e,transparent);
+}
+.cavs-archive { left:0; }
+.cavs-champs { right:0; }
+.cleveland-art h2,.cleveland-art figcaption {
+  font:500 clamp(11px,.74vw,14px) Oswald,sans-serif;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  margin:0;
+  color:var(--muted);
+}
+.cleveland-art h2::after {
+  content:""; display:block; width:44px; height:2px; margin:10px auto 0;
+  background:linear-gradient(90deg,var(--wine) 65%,var(--trim) 65%);
+}
+.cavs-archive figure { margin:0; height:17%; width:80%; }
+.cavs-archive i {
+  display:block; height:76%; aspect-ratio:1; margin:auto; border-radius:50%;
+  background:#ede1ca center/74% auto no-repeat;
+  background-blend-mode:multiply;
+  box-shadow:0 0 0 3px #311421,0 0 0 4px #bd9559,0 8px 28px #0004;
+  opacity:.87;
+}
+.cavs-archive figcaption { margin-top:5px; }
+.cavs-archive figure:nth-of-type(1) i { background-image:url(team-logos/cleveland/1970.gif); }
+.cavs-archive figure:nth-of-type(2) i { background-image:url(team-logos/cleveland/1983.gif); }
+.cavs-archive figure:nth-of-type(3) i { background-image:url(team-logos/cleveland/1994.gif); }
+.cavs-archive figure:nth-of-type(4) i { background-image:url(team-logos/cleveland/2003.gif); }
+.cavs-archive figure:nth-of-type(5) i { background-image:url(team-logos/cleveland/2017.png); background-size:auto 78%; }
+.cavs-champs div {
+  position:relative; width:min(72%,18vh,160px); aspect-ratio: .86;
+  display:grid; align-content:center; justify-items:center; isolation:isolate;
+  clip-path:polygon(3% 4%,27% 0,30% 5%,39% 9%,50% 10%,61% 9%,70% 5%,73% 0,97% 4%,93% 16%,94% 25%,100% 34%,100% 100%,0 100%,0 34%,6% 25%,7% 16%);
+  background:var(--trim); color:#fff3dc; font-family:Oswald,sans-serif;
+  container-type:inline-size; opacity:.83;
+}
+.cavs-champs div::before {
+  content:""; position:absolute; inset:3px; clip-path:inherit; z-index:-1;
+  background:linear-gradient(transparent 90%,var(--trim) 90% 91%,transparent 91% 93%,var(--trim) 93% 96%,transparent 96%),
+    linear-gradient(100deg,#0004,transparent 25%,#ffffff0c 42%,#0003 68%,transparent),var(--wine);
+}
+.cavs-champs div:nth-of-type(2) { --wine:#172946; }
+.cavs-champs div:nth-of-type(3) { --wine:#e3cc9f; --trim:#8e3042; color:#722238; }
+.cavs-champs span { text-transform:uppercase; font-size:12cqw; letter-spacing:.13em; }
+.cavs-champs b { font-size:51cqw; line-height:1.08; }
+@media (prefers-reduced-motion:no-preference) {
+  .cleveland-art aside { animation:rise-in .45s ease-out; }
+}

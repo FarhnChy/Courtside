@@ -463,11 +463,13 @@ function loadAwardLadders() {
           const team = hubState.teams?.find(team => team.displayName === player.team);
           const code = team?.abbreviation || player.teamCode || player.team;
           const mark = /^[A-Z]{2,4}$/.test(code || '') ? `<img class="race-mark" src="${escapeHtml(teamLogoPath(code))}" alt="">` : '';
-          const headshot = /^\d+$/.test(player.id || '') ? `<img class="mvp-headshot" loading="lazy" src="https://cdn.nba.com/headshots/nba/latest/1040x760/${player.id}.png" alt="">` : '';
+          const photo = /^\d+$/.test(player.id || '') ? `https://cdn.nba.com/headshots/nba/latest/1040x760/${player.id}.png`
+            : /^\d+$/.test(player.espnId || '') ? `https://a.espncdn.com/i/headshots/nba/players/full/${player.espnId}.png` : '';
+          const headshot = photo ? `<img class="mvp-headshot" loading="lazy" src="${photo}" alt="">` : '';
           return `<div class="seed-chance-row">${mark}<span class="standing-rank">${escapeHtml(player.rank)}</span><span class="award-headshot" aria-hidden="true"><span>${escapeHtml(initials(player.player))}</span>${headshot}</span><div><strong>${escapeHtml(player.player)}</strong><small>${escapeHtml([player.team, player.stats].filter(Boolean).join(' · '))}</small></div></div>`;
         }).join('');
         const heading = ladder.id === 'ppg' ? '<h2 class="leaders-heading">Top 5 · Per game</h2>' : '';
-        return `${heading}<section class="panel award-watch-card awards-sources"><div class="panel-title"><h2>${escapeHtml(ladder.title)}</h2></div>${ladder.note ? `<p class="muted">${escapeHtml(ladder.note)}</p>` : ''}${ladder.stale ? `<p class="muted">${players ? 'Showing saved rankings.' : 'Rankings temporarily unavailable.'}</p>` : ''}${players}<a class="source-link" href="${escapeHtml(ladder.url)}" target="_blank" rel="noopener noreferrer">NBA.com source ↗</a></section>`;
+        return `${heading}<section class="panel award-watch-card awards-sources"><div class="panel-title"><h2>${escapeHtml(ladder.title)}</h2></div>${ladder.note ? `<p class="muted">${escapeHtml(ladder.note)}</p>` : ''}${ladder.stale ? `<p class="muted">${players ? `Showing saved rankings${ladder.date ? ' · ' + escapeHtml(ladder.date) : ''}.` : 'Rankings temporarily unavailable.'}</p>` : ''}${players}<a class="source-link" href="${escapeHtml(ladder.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ladder.source || 'NBA.com')} source ↗</a></section>`;
       }).join('');
       if (root.dataset.markup !== markup) {
         root.innerHTML = markup;

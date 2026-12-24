@@ -1,0 +1,39 @@
+{
+  "season": "2026-27",
+  "date": "2026-12-24",
+  "ppg": [
+    ["1629029","Luka Dončić","LAL",36],
+    ["1630162","Anthony Edwards","MIN",33.3],
+    ["1641705","Victor Wembanyama","SAS",31.6],
+    ["1628983","Shai Gilgeous-Alexander","OKC",30.5],
+    ["201939","Stephen Curry","GSW",29.1]
+  ],
+  "bpg": [
+    ["1641705","Victor Wembanyama","SAS",3.7],
+    ["1631096","Chet Holmgren","OKC",3],
+    ["1626167","Myles Turner","MIL",2.3],
+    ["1631117","Walker Kessler","LAL",2.2],
+    ["1642270","Donovan Clingan","POR",2]
+  ],
+  "apg": [
+    ["1630558","Davion Mitchell","MIA",8.9],
+    ["1630581","Josh Giddey","CHI",8.9],
+    ["203999","Nikola Jokić","DEN",8.9],
+    ["1629027","Trae Young","WAS",8.9],
+    ["1630595","Cade Cunningham","DET",8.3]
+  ],
+  "rpg": [
+    ["1626157","Karl-Anthony Towns","NYK",13.5],
+    ["1627734","Domantas Sabonis","SAC",12.7],
+    ["1641705","Victor Wembanyama","SAS",12.7],
+    ["203507","Giannis Antetokounmpo","MIA",12.6],
+    ["203076","Anthony Davis","WAS",11.3]
+  ],
+  "spg": [
+    ["202695","Kawhi Leonard","TOR",3.5],
+    ["1630700","Dyson Daniels","ATL",2.9],
+    ["1641717","Cason Wallace","OKC",2.3],
+    ["1629680","Matisse Thybulle","LAL",2.2],
+    ["1642843","Cooper Flagg","DAL",2.1]
+  ]
+}

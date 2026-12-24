@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles.css" />
   <link rel="stylesheet" href="live.css" />
   <link rel="stylesheet" href="broadcast.css" />
+  <link rel="stylesheet" href="cleveland.css" media="(min-width: 1580px) and (min-height: 670px)" />
   <link rel="stylesheet" href="pinned-score.css" />
   <link rel="stylesheet" href="features.css" />
 </head>
@@ -169,6 +170,23 @@
       <div class="futures-grid" id="futuresGrid"><p class="muted">Loading award ladders…</p></div>
     </section>
   </main>
+  <!-- Cleveland desktop artwork. Logo archive: https://www.cavshistory.com/logos/ -->
+  <div class="cleveland-art" hidden>
+    <aside class="cavs-archive" aria-label="Cavaliers logo history">
+      <h2>Through the years</h2>
+      <figure><i></i><figcaption>1970</figcaption></figure>
+      <figure><i></i><figcaption>1983</figcaption></figure>
+      <figure><i></i><figcaption>1994</figcaption></figure>
+      <figure><i></i><figcaption>2003</figcaption></figure>
+      <figure><i></i><figcaption>2017</figcaption></figure>
+    </aside>
+    <aside class="cavs-champs" aria-label="Cleveland championship tribute">
+      <h2>2016 Champions</h2>
+      <div><span>James</span><b>23</b></div>
+      <div><span>Irving</span><b>2</b></div>
+      <div><span>Love</span><b>0</b></div>
+    </aside>
+  </div>
   <dialog id="searchDialog" class="header-popover search-dialog" aria-labelledby="searchTitle">
     <h2 id="searchTitle" class="sr-only">Search Courtside</h2>
     <div class="search-field"><input id="globalSearchInput" type="search" aria-label="Search players, teams, or games" placeholder="Player, team, or game" autocomplete="off" autofocus><button type="button" id="closeSearch" aria-label="Close search">×</button></div>
