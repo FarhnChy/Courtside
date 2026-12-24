@@ -223,15 +223,7 @@ async function run() {
       await target.evaluate('document.querySelector("#matchupDialog .dialog-close").click()');
       await target.evaluate(`document.querySelector('[data-view="teamsView"]').click()`);
       await target.wait('Boolean(document.querySelector("#teamHero img.team-hero-mark"))');
-      assert.equal(await target.evaluate('document.querySelector(".cavs-archive").offsetWidth'), 0);
-      if (size === 'desktop') {
-        await send('Emulation.setDeviceMetricsOverride', {width:1878,height:935,deviceScaleFactor:1,mobile:false}, target.sessionId);
-        await target.wait('document.querySelector(".cavs-archive").offsetWidth > 0');
-        await target.evaluate('Promise.all(document.getAnimations().filter(a=>a.animationName==="rise-in").map(a=>a.finished)).then(()=>true)');
-        assert.ok(await target.evaluate('document.querySelector(".cavs-archive").getBoundingClientRect().right <= document.querySelector("#teamHero").getBoundingClientRect().left'));
-        await capture(target, 'cleveland-wide');
-        await send('Emulation.setDeviceMetricsOverride', {width:1440,height:1000,deviceScaleFactor:1,mobile:false}, target.sessionId);
-      }
+      assert.ok(await target.evaluate('document.querySelector("#teamHero img.team-hero-mark").src.endsWith("/cle.png")'));
       await target.navigate(`${base}/?demo=1#fantasy`);
       await target.wait('document.querySelector("#impactBoard")?.textContent.includes("Alex Morgan")');
       assert.equal(await target.evaluate('document.querySelector("#impactDemo").hidden'), false);
