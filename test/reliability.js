@@ -60,6 +60,10 @@ async function run() {
       return Response.json({ resultSets: [{ name: 'Coaches', headers: [], rowSet: [] }] });
     }
     if (url.includes('/coaches/')) { optionalRequests.push(options.signal); throw new Error('Optional source unavailable'); }
+    if (url.includes('/team/1610612738/celtics')) {
+      const team = { coaches:[{TEAM_ID:1610612738, COACH_ID:1234, COACH_NAME:'Test Coach', COACH_TYPE:'Head Coach'}] };
+      return new Response('<script id="__NEXT_DATA__">' + JSON.stringify({props:{pageProps:{team}}}) + '</script>');
+    }
     throw new Error(`Unexpected fixture URL: ${url}`);
   };
   try {
@@ -82,7 +86,9 @@ async function run() {
     assert.equal(market.players[0].stats.spg, 1.2);
     time += 1000;
     assert.equal((await finance.freeAgents()).retrievedAt, market.retrievedAt, 'cached finance data retains its original fetch time');
-    assert.equal((await espn.roster('1')).players[0].name, 'Matched Player');
+    const roster = await espn.roster('1');
+    assert.equal(roster.players[0].name, 'Matched Player');
+    assert.match(roster.coaches[0].headshot, /1040x760\/1234\.png$/);
     assert.equal(optionalRequests.length, 2);
     assert.ok(optionalRequests.every(signal => signal instanceof AbortSignal), 'optional enrichment must have deadlines');
     offline = true; time += 3600001;

@@ -230,16 +230,19 @@
 .coach-card > span:last-child { display: grid; }
 .coach-avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface2); color: var(--blue); font: 600 12px Oswald; }
 .team-view-controls { display: flex; align-items: center; gap: 10px; }
-.coaching-roster { border-top: 1px solid var(--line); padding-top: 20px; }
+.roster-tools[hidden], #rosterView .table-scroll[hidden] { display:none; }
 .coaching-heading h3 { margin: 2px 0 16px; font: 600 20px Oswald; }
 .coaching-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
 .coach-profile { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(90,168,255,.035); }
 .coach-profile img, .coach-profile .coach-avatar { flex: 0 0 58px; width: 58px; height: 58px; border-radius: 50%; object-fit: cover; object-position: top; background: var(--surface2); }
 .coach-profile div { min-width: 0; }
+.coach-profile .coach-avatar { position:relative; overflow:hidden; font-size:16px; }
+.coach-profile .coach-avatar img { position:absolute; inset:0; }
+.coach-profile:only-child { grid-column:1/-1; }
 .coach-profile strong, .coach-profile div span { display: block; }
-.coach-profile strong { font-size: 12px; }
-.coach-profile div span { margin-top: 3px; color: var(--muted); font-size: 10px; }
-.coach-profile div small { display: block; margin-top: 4px; color: var(--gold); font-size: 9px; }
+.coach-profile strong { font-size: 15px; }
+.coach-profile div span { margin-top: 3px; color: var(--muted); font-size: 13px; }
+.coach-profile div small { display: block; margin-top: 4px; color: var(--gold); font-size: 12px; }
 .roster-table { width: 100%; min-width: 900px; border-collapse: collapse; font-size: 12px; }
 .roster-table th, .roster-table td { border-bottom: 1px solid var(--line); padding: 9px 12px; text-align: right; }
 .roster-table th:first-child, .roster-table td:first-child { text-align: left; }
@@ -719,6 +722,42 @@
 }
 select.team-picker { border-radius:9px; border:1px solid var(--line); box-shadow:inset 3px 0 #df692c; padding-left:14px; cursor:pointer; }
 select.team-picker:focus-visible, #injurySearch:focus-visible { outline:2px solid #e68444; outline-offset:2px; }
+/* Use the browser's keyboard navigation and native menus on touch devices. */
+@supports (appearance: base-select) {
+  @media (pointer:fine) {
+    select:not([multiple]):not([size]), select:not([multiple]):not([size])::picker(select) {
+      appearance:base-select;
+    }
+    select::picker(select) {
+      max-height:min(380px,50vh);
+      padding:5px;
+      margin-block:5px;
+      background:var(--surface);
+      color:var(--text);
+      border:1px solid var(--line);
+      border-radius:12px;
+      box-shadow:0 14px 32px #0005;
+      scrollbar-width:thin;
+      scrollbar-color:var(--muted) transparent;
+    }
+    select::picker-icon { color:var(--muted); }
+    select:open::picker-icon { rotate:180deg; color:var(--gold); }
+    select option {
+      display:flex; align-items:center; gap:9px; padding:9px 12px;
+      font:500 14px/1.35 'DM Sans',sans-serif; border-radius:7px; cursor:pointer;
+    }
+    select option:hover, select option:focus-visible { background:var(--surface2); }
+    select option:checked { background:color-mix(in srgb,#ef812d 16%,var(--surface)); box-shadow:inset 3px 0 #ef812d; }
+    select option::checkmark { order:1; margin-inline-start:auto; color:var(--gold); }
+    :is(#teamPicker,#favoriteTeam) option:not([value=""])::before {
+      content:""; width:24px; height:24px; flex-shrink:0; background:var(--team-mark) center/contain no-repeat;
+    }
+    @media (prefers-reduced-motion:no-preference) {
+      select:open::picker(select) { animation:rise-in .16s ease-out; }
+      select::picker-icon { transition:rotate .16s ease-out; }
+    }
+  }
+}
 @media(prefers-reduced-motion:no-preference) {
   @keyframes court-enter { from { opacity:0; transform:translateY(-7px); } }
   #searchDialog[open] .search-field, #searchResults .search-result, .injury-team, #bracket .picked { animation:court-enter .2s ease-out; }

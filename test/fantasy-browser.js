@@ -44,7 +44,8 @@ async function run() {
     if (contract) return res.end(JSON.stringify({seasons, players:[{name:contract[1]+' Player',salaries:{}}]}));
     const team = teams.find(item => route === '/api/teams/'+item.id+'/roster');
     if (team) return res.end(JSON.stringify({
-      team, coaches:[], players:Array.from({length:12}, (_,i)=>({
+      team, coaches:[{name:'Test Coach', role:'Head Coach', headshot:'/courtside-mark.svg',
+        record:{years:1,wins:18,losses:11}}], players:Array.from({length:12}, (_,i)=>({
         id:String(i+1), name:'Roster Player ' + (i+1), jersey:String(i), position:'G',
         age:25, height:'6 ft', weight:'185 lbs', experience:3, college:'Ohio', status:'Active', injuries:[]
       }))
@@ -291,6 +292,20 @@ async function run() {
       await target.evaluate(`document.querySelector('[data-view="teamsView"]').click()`);
       await target.wait('Boolean(document.querySelector("#teamHero img.team-hero-mark"))');
       assert.ok(await target.evaluate('document.querySelector("#teamHero img.team-hero-mark").src.endsWith("/cle.png")'));
+      await target.evaluate(`document.querySelector('[data-roster-mode="coaches"]').click()`);
+      await target.wait('document.querySelector(".coach-profile img")?.naturalWidth > 0');
+      assert.equal(await target.evaluate('document.querySelector(".roster-tools").offsetHeight'), 0);
+      assert.match(await target.evaluate('document.querySelector(".coach-profile").textContent'), /18–11/);
+      await capture(target, 'staff-' + size);
+      if (size === 'desktop' && await target.evaluate('getComputedStyle(document.querySelector("#teamPicker")).appearance === "base-select"')) {
+        const point = await target.evaluate('(() => {const r=document.querySelector("#teamPicker").getBoundingClientRect();return {x:r.x+10,y:r.y+10}})()');
+        for (const type of ['mousePressed','mouseReleased']) await send('Input.dispatchMouseEvent',{type, ...point, button:'left',clickCount:1},target.sessionId);
+        await target.wait('document.querySelector("#teamPicker").matches(":open")');
+        await delay(230);
+        await capture(target, 'team-picker');
+        await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27},target.sessionId);
+      }
+      await target.evaluate(`document.querySelector('[data-roster-mode="players"]').click()`);
       await target.wait('Boolean(document.querySelector("#contractTeam"))');
       await target.evaluate(`document.querySelector('[data-payroll-team="CHI"]').click()`);
       await target.wait('document.querySelector("#contractContent").textContent.includes("CHI Player")');

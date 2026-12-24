@@ -990,6 +990,14 @@ async function loadTeams() {
     const payload = await response.json();
     picker.innerHTML = payload.teams.map(team => `<option value="${team.id}" data-abbreviation="${escapeHtml(team.abbreviation)}">${escapeHtml(team.displayName)}</option>`).join('');
     populateFavoriteTeams(payload.teams);
+    for (const select of [picker, document.querySelector('#favoriteTeam')]) {
+      for (const option of select.options) {
+        const team = payload.teams.find(item => String(item.id) === option.value);
+        if (team && /^[a-z]{2,4}$/i.test(team.abbreviation)) {
+          option.style.setProperty('--team-mark', `url("${teamLogoPath(team.abbreviation)}")`);
+        }
+      }
+    }
     picker.onchange = () => { syncFinanceTeam(picker.selectedOptions[0]?.dataset.abbreviation); loadRoster(picker.value); };
     if (selectedRosterId) {
       picker.value = selectedRosterId;
@@ -1061,7 +1069,25 @@ function renderRosterData() {
   root.innerHTML = `<div class="roster-tools"><label><span>Search roster</span><input id="rosterSearch" type="search" value="${escapeHtml(rosterState.query)}" placeholder="Player name"></label><label><span>Position</span><select id="rosterPosition"><option value="all">All positions</option>${positions.map(position=>`<option value="${escapeHtml(position)}" ${rosterState.position===position?'selected':''}>${escapeHtml(position)}</option>`).join('')}</select></label></div><div class="table-scroll"><table class="roster-table"><caption class="sr-only">${escapeHtml(roster.team.displayName)} current roster</caption><thead><tr><th>Player</th><th>#</th>${playerSortHeader('data-roster-sort', 'position', 'Pos', rosterState.sort)}${playerSortHeader('data-roster-sort', 'age', 'Age', rosterState.sort)}<th>Height</th>${playerSortHeader('data-roster-sort', 'weight', 'Weight', rosterState.sort)}<th>Experience</th><th>College</th>${playerSortHeader('data-roster-sort', 'status', 'Status', rosterState.sort)}</tr></thead><tbody>${players.map(player=>`<tr class="profile-row" data-player-id="${player.id}" tabindex="0"><td><div class="player-cell">${player.headshot?`<img src="${escapeHtml(player.headshot)}" alt="">`:'<span class="player-placeholder"></span>'}<strong>${escapeHtml(player.name)}</strong></div></td><td>${escapeHtml(player.jersey)}</td><td>${escapeHtml(player.position)}</td><td>${escapeHtml(player.age)}</td><td>${escapeHtml(player.height)}</td><td>${escapeHtml(player.weight)}</td><td>${player.experience===0?'R':escapeHtml(player.experience)}</td><td>${escapeHtml(player.college)}</td><td><span class="availability ${player.injuries.length?'limited':'active'}">${escapeHtml(rosterStatus(player))}</span></td></tr>`).join('')}</tbody></table></div>${players.length?'':'<div class="empty-state">No roster players match this filter.</div>'}`;
   const coachList = root.querySelector('.coach-list'); if (coachList) coachList.remove();
   const rosterTools = root.querySelector('.roster-tools'); const playerTable = rosterTools?.nextElementSibling;
-  const coaching = document.createElement('section'); coaching.className='coaching-roster'; coaching.innerHTML=`<div class="coaching-heading"><p class="eyebrow">COACHING STAFF</p><h3>Coaching staff</h3></div><div class="coaching-grid">${roster.coachesPending ? '<p class="muted">Loading coaching staff…</p>' : roster.coaches.length ? roster.coaches.map(coach=>`<article class="coach-profile">${coach.headshot?`<img src="${escapeHtml(coach.headshot)}" alt="${escapeHtml(coach.name)}">`:`<span class="coach-avatar">${escapeHtml(coach.name.split(' ').map(part=>part[0]).slice(0,2).join(''))}</span>`}<div><strong>${escapeHtml(coach.name)}</strong><span>${escapeHtml(coach.role||'Coach')}</span>${coach.record?`<small>${coach.record.years} NBA head-coaching seasons · ${coach.record.wins}–${coach.record.losses}${coach.record.titles?` · ${coach.record.titles}× champion`:''}</small>`:''}</div></article>`).join(''):'<div class="empty-state">Coaching staff information is unavailable.</div>'}</div>`; root.append(coaching);
+  const coaching = document.createElement('section');
+  coaching.className = 'coaching-roster';
+  const cards = roster.coaches.map(coach => {
+    const record = coach.record;
+    const details = record?.years ? `${record.years} NBA head coaching season${record.years === 1 ? '' : 's'} · ${record.wins}–${record.losses}${record.titles ? ' · ' + record.titles + '× champion' : ''}` : '';
+    return `<article class="coach-profile">
+      <span class="coach-avatar" aria-hidden="true">${escapeHtml(initials(coach.name))}
+        ${coach.headshot ? `<img loading="lazy" src="${escapeHtml(coach.headshot)}" alt="">` : ''}
+      </span>
+      <div><strong>${escapeHtml(coach.name)}</strong><span>${escapeHtml(coach.role || 'Coach')}</span>
+        ${details ? `<small>${escapeHtml(details)}</small>` : ''}
+      </div></article>`;
+  }).join('');
+  coaching.addEventListener('error', event => {
+    if (event.target.matches('.coach-avatar img')) event.target.remove();
+  }, true);
+  coaching.innerHTML = `<div class="coaching-heading"><h3>Coaching staff</h3></div>
+    ${roster.coachesPending ? loadingState() : `<div class="coaching-grid">${cards || '<p>Coaching staff information is unavailable.</p>'}</div>`}`;
+  root.append(coaching);
   const showCoaches=rosterState.mode==='coaches'; if(rosterTools)rosterTools.hidden=showCoaches;if(playerTable)playerTable.hidden=showCoaches;coaching.hidden=!showCoaches;
   const search = document.querySelector('#rosterSearch'); const position = document.querySelector('#rosterPosition');
   search.oninput = () => { rosterState.query = search.value; renderRosterData(); const next=document.querySelector('#rosterSearch'); next.focus(); next.setSelectionRange(next.value.length,next.value.length); };
@@ -1219,7 +1245,8 @@ async function loadCoachingStaff(roster) {
   try {
     const response = await fetchApi(`/api/teams/${roster.team.id}/roster`);
     if (!response.ok) throw new Error('Coaches unavailable');
-    roster.coaches = (await response.json()).coaches;
+    const staff = (await response.json()).coaches;
+    if (staff?.length) roster.coaches = staff;
     roster.coachesLoaded = true;
   } catch (_) {
     // The primary roster can still have coaching information from ESPN.
