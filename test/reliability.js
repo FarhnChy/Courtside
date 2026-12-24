@@ -89,11 +89,17 @@ async function run() {
   } };
   let outage = false;
   let now = new Date('2026-11-01T17:00:00Z'), confirmed = false, games = [], finalSummary = false, bothTeams = false;
+  let corrupt = () => {};
   const section = id => ({ labels: ['PTS', 'REB', 'AST', 'STL', 'BLK', 'TO'], athletes: [{ id, stats: ['10', '0', '0', '0', '0', '0'] }] });
+  function homeSection() {
+    const row = section('0');
+    corrupt(row.athletes);
+    return row;
+  }
   const fantasy = createFantasy({ store, clock: () => now, catalogLoader: async () => Array.from({ length: 4 }, (_, i) => ({ id: String(i), name: `Player ${i}` })),
     provider: { scoreboard: async (_, options) => { assert.equal(options.verify, true); if (outage) throw new Error('ESPN offline'); return { coverageComplete: confirmed, games }; },
       summary: async () => ({ game: { status: { completed: finalSummary } }, boxscore: [
-        { team: { id: 'A' }, sections: [section('0')] }, ...(bothTeams ? [{ team: { id: 'B' }, sections: [section('1')] }] : [])
+        { team: { id: 'A' }, sections: [homeSection()] }, ...(bothTeams ? [{ team: { id: 'B' }, sections: [section('1')] }] : [])
       ] }) } });
   const keys = [secret(), secret()];
   let league = await fantasy.create({ name: 'Reliability', teamName: 'Alpha', rosterSize: 2, starters: 1 }, keys[0]);
@@ -122,6 +128,20 @@ async function run() {
   assert.equal(Object.values((await store.read(league.id)).scores['2026-11-02'].totals).reduce((a, b) => a + b, 0), 20);
   const savedDay = async () => (await store.read(league.id)).scores['2026-11-02'];
   const previous = await savedDay();
+  for (const [reason, mutate] of [
+    ['blank points', rows => { rows[0].stats[0] = '  '; }],
+    ['negative rebounds', rows => { rows[0].stats[1] = '-1'; }],
+    ['fractional assists', rows => { rows[0].stats[2] = '1.5'; }],
+    ['duplicate player', rows => rows.push({ ...rows[0], didNotPlay: true })],
+    ['missing player ID', rows => { delete rows[0].id; }]
+  ]) {
+    corrupt = mutate;
+    now = new Date(+now + 61000);
+    const refreshed = await fantasy.sync(league.id, keys[0]);
+    assert.ok(refreshed.sync.errors.length, reason);
+    assert.deepEqual(await savedDay(), previous, reason);
+  }
+  corrupt = () => {};
   for (const invalid of [{ state: 'in', completed: true }, { state: 'post', completed: 'false' }]) {
     games[0].status = invalid;
     now = new Date(+now + 61000);
