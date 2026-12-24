@@ -1196,3 +1196,25 @@ footer span { font: 400 10px 'DM Sans'; }
   .standings-table th,
   .standings-table td { padding: 12px 8px; }
 }
+
+/* One light pass as the wordmark opens. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes courtside-shine {
+    from { background-position: 100% center; }
+    to { background-position: 0 center; }
+  }
+  @keyframes courtside-glint {
+    45% { filter: brightness(1.35) drop-shadow(0 0 5px #f582364d); }
+  }
+  :is(.brand-logo-link, .fantasy-brand):is(:hover, :focus-visible) img {
+    animation: courtside-glint .65s ease-out;
+  }
+  @supports (background-clip: text) {
+    :is(.brand-logo-link, .fantasy-brand):is(:hover, :focus-visible) :is(.brand-wordmark, strong) {
+      background: linear-gradient(110deg, var(--text) 40%, #fa863e 47%, #fff3cb 50%, #fa863e 53%, var(--text) 60%) 100% center / 280% 100%;
+      background-clip: text;
+      color: transparent;
+      animation: courtside-shine .85s ease-out .12s;
+    }
+  }
+}

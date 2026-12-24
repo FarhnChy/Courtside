@@ -9,7 +9,7 @@
   const refresh = document.querySelector('#refreshImpact');
   const rosters = new Map();
   const profiles = new Map();
-  let teams = [], schedule = null, injuryTime = null;
+  let teams = [], schedule = null;
   const localDate = date => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
   const safe = value => escapeHtml(value);
   const portrait = (name, headshot) => `<span class="impact-portrait" aria-hidden="true"><span class="impact-portrait-fallback">${safe(String(name || '?').trim().split(/\s+/).map(part => part[0]).slice(0, 2).join('').toUpperCase())}</span>${headshot ? `<img src="${safe(headshot)}" alt="" loading="lazy">` : ''}</span>`;
@@ -118,11 +118,11 @@
     refresh.disabled = false;
     schedule = games.status === 'fulfilled' ? games.value : null;
     if (injuries.status !== 'fulfilled') { teams = []; sources.textContent = 'Injury report unavailable.'; board.innerHTML = '<div class="panel empty-state">Could not load the injury report. Use Refresh to try again.</div>'; return; }
-    teams = injuries.value.teams || []; injuryTime = injuries.value.timestamp;
+    teams = injuries.value.teams || [];
     const selectedTeam = teamFilter.value;
     teamFilter.innerHTML = '<option value="all">All teams</option>' + [...teams].sort((a,b) => a.displayName.localeCompare(b.displayName)).map(team => `<option value="${safe(team.id)}">${safe(team.displayName)}</option>`).join('');
     teamFilter.value = teams.some(team => String(team.id) === selectedTeam) ? selectedTeam : 'all';
-    sources.textContent = `Injuries: ${injuries.value.source || 'ESPN'}${injuryTime ? ` · report updated ${new Date(injuryTime).toLocaleString()}` : ' · report time unavailable'}. Schedule: ${schedule ? `${schedule.source} · retrieved ${new Date(schedule.retrievedAt).toLocaleString()}` : 'unavailable'}.`;
+    sources.textContent = `Injuries: ${injuries.value.source || 'ESPN'} · Schedule: ${schedule?.source || 'unavailable'}`;
     render();
   }
   search.addEventListener('input', render);

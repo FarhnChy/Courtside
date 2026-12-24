@@ -4,3 +4,16 @@
 .fantasy-header .fantasy-brand{display:flex;align-items:center;gap:8px}.fantasy-brand img{display:block;width:36px;height:36px}.fantasy-brand span{font-size:17px;letter-spacing:.08em}
 
 :root[data-theme="light"] .fantasy-page .primary-action { color: white; }
+
+.fantasy-header .fantasy-brand span { color:#ed8b54; font-size:13px; text-transform:uppercase; }
+.fantasy-header .fantasy-brand strong { font-size:19px; }
+.fantasy-header { border-bottom:1px solid var(--line); }
+.fantasy-hero { position:relative; isolation:isolate; border-radius:16px; background:linear-gradient(105deg,var(--surface),var(--surface2)); padding:clamp(20px,4vw,48px); margin:20px 0; overflow:hidden; }
+.fantasy-hero::after { content:''; position:absolute; inset:0 -3% 0 auto; width:40%; background:url(courtside-mark.svg) right center/contain no-repeat; opacity:.12; z-index:-1; }
+.fantasy-hero a { color:var(--text); font-weight:700; text-decoration-color:#df692c; text-underline-offset:5px; }
+.fantasy-hero h1 { max-width:16ch; }
+.fantasy-card:focus-within { border-color:#df692c; }
+@media(max-width:440px) {
+  .fantasy-header .fantasy-brand strong { font-size:15px; }
+  .fantasy-header .fantasy-brand span { font-size:10px; }
+}

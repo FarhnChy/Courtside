@@ -115,25 +115,25 @@
 .first-round { grid-template-rows: repeat(4,1fr); gap: 14px; }
 .semifinal-round { grid-template-rows: repeat(2,1fr); gap: 86px; padding-block: 52px; }
 .conference-final-round { grid-template-rows: 1fr; padding-block: 160px; }
-.east-side .actual-bracket .user-match::after,
-.east-side .semifinal-round .user-match::before,
-.east-side .conference-final-round .user-match::before { content: ""; position: absolute; top: 50%; border-top: 1px solid var(--line); }
-.east-side .actual-bracket .user-match::after { right: -34px; width: 34px; }
-.east-side .semifinal-round .user-match::before,
-.east-side .conference-final-round .user-match::before { left: -34px; width: 34px; }
-.east-side .conference-final-round .user-match::after { display: none; }
-.east-side .round-connector { right: -34px; border-right: 1px solid var(--line); }
-.west-side .actual-bracket { direction: rtl; }
-.west-side .actual-bracket > .bracket-round,
-.west-side .actual-bracket .user-match { direction: ltr; }
-.west-side .actual-bracket .user-match::after,
-.west-side .semifinal-round .user-match::before,
-.west-side .conference-final-round .user-match::before { content: ""; position: absolute; top: 50%; border-top: 1px solid var(--line); }
-.west-side .actual-bracket .user-match::after { left: -34px; width: 34px; }
-.west-side .semifinal-round .user-match::before,
-.west-side .conference-final-round .user-match::before { right: -34px; width: 34px; }
-.west-side .conference-final-round .user-match::after { display: none; }
-.west-side .round-connector { left: -34px; border-left: 1px solid var(--line); }
+.left-side .actual-bracket .user-match::after,
+.left-side .semifinal-round .user-match::before,
+.left-side .conference-final-round .user-match::before { content: ""; position: absolute; top: 50%; border-top: 1px solid var(--line); }
+.left-side .actual-bracket .user-match::after { right: -34px; width: 34px; }
+.left-side .semifinal-round .user-match::before,
+.left-side .conference-final-round .user-match::before { left: -34px; width: 34px; }
+.left-side .conference-final-round .user-match::after { display: none; }
+.left-side .round-connector { right: -34px; border-right: 1px solid var(--line); }
+.right-side .actual-bracket { direction: rtl; }
+.right-side .actual-bracket > .bracket-round,
+.right-side .actual-bracket .user-match { direction: ltr; }
+.right-side .actual-bracket .user-match::after,
+.right-side .semifinal-round .user-match::before,
+.right-side .conference-final-round .user-match::before { content: ""; position: absolute; top: 50%; border-top: 1px solid var(--line); }
+.right-side .actual-bracket .user-match::after { left: -34px; width: 34px; }
+.right-side .semifinal-round .user-match::before,
+.right-side .conference-final-round .user-match::before { right: -34px; width: 34px; }
+.right-side .conference-final-round .user-match::after { display: none; }
+.right-side .round-connector { left: -34px; border-left: 1px solid var(--line); }
 .round-connector { position: absolute; width: 0; pointer-events: none; }
 .connector-top { top: 12%; height: 27%; }
 .connector-bottom { top: 61%; height: 27%; }
@@ -154,7 +154,6 @@
 .nba-finals { width: min(420px,100%); margin: 24px auto 0; padding: 16px; border: 1px solid var(--red); border-radius: 10px; }
 .playoff-bracket-layout .nba-finals { margin: 0 auto; align-self: center; }
 .nba-finals > h3 { text-align: center; margin-bottom: 10px; }
-@media(max-width:1100px){.playoff-bracket-layout{grid-template-columns:1fr;overflow-x:visible}.playoff-bracket-layout .bracket-rounds{overflow-x:auto}.west-side .actual-bracket{direction:ltr}.west-side .actual-bracket .user-match::after{right:-34px;left:auto}.west-side .semifinal-round .user-match::before,.west-side .conference-final-round .user-match::before{left:-34px;right:auto}.west-side .round-connector{right:-34px;left:auto;border-right:1px solid var(--line);border-left:0}}
 @media(max-width:900px){.play-in-grid{grid-template-columns:1fr}.actual-bracket .user-match{min-height:78px}.bracket-intro{align-items:flex-start}.bracket-champion{min-width:190px}}
 .empty-state { padding: 42px 24px; text-align: center; color: var(--muted); width: 100%; }
 .summary-content { min-width: 0; }
@@ -584,3 +583,79 @@
 .award-watch-card .seed-chance-row { grid-template-columns: 24px 44px minmax(0, 1fr); }
 .award-headshot { position: relative; display: grid; place-items: center; width: 44px; height: 44px; overflow: hidden; border-radius: 50%; background: var(--surface2); border: 1px solid var(--line); color: var(--muted); font-size: 12px; font-weight: 700; }
 .award-headshot .mvp-headshot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top; background: var(--surface2); }
+
+/* Keep conference records together and expose the wider splits on request. */
+#standingsTable { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; background:none; border:0; padding:0; }
+#standingsTable > :not(.conference-table), .injury-conference, .leaders-heading { grid-column:1/-1; }
+.conference-table { min-width:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--surface); }
+.conference-table h2, .injury-conference { padding:15px; margin:0; font:600 21px Oswald,sans-serif; border-left:4px solid #df692c; }
+.conference-table:last-child h2, .injury-conference:not(:first-child) { border-color:#579de4; }
+#standingsTable:not(.full-stats) table { min-width:0; width:100%; }
+#standingsTable:not(.full-stats) tr > :nth-child(n+7) { display:none; }
+#standingsTable tr > * { padding:10px 6px; font-variant-numeric:tabular-nums; }
+#standingsTable.full-stats { grid-template-columns:1fr; }
+#standingsTable.full-stats tr > * { display:table-cell; }
+#standingsTable.full-stats table { min-width:880px; }
+#standingsTable .table-scroll { overflow:auto; }
+#injurySearch { width:245px; max-width:100%; }
+#teamHero .team-hero-mark { width:clamp(260px,40vw,520px); right:-3%; opacity:.24; }
+#teamHero { background:linear-gradient(112deg,var(--surface2) 36%,transparent),var(--surface); }
+#futuresGrid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+#futuresGrid .seed-chance-row { position:relative; overflow:hidden; isolation:isolate; min-height:78px; padding-right:12%; }
+#futuresGrid .race-mark { position:absolute; right:-4px; top:50%; transform:translateY(-50%) rotate(-12deg); width:115px; height:115px; opacity:.16; z-index:-1; pointer-events:none; }
+#futuresGrid .seed-chance-row strong { font-size:15px; }
+#futuresGrid .seed-chance-row small { font-size:12px; }
+.leaders-heading { margin:16px 0 0; font:600 26px Oswald,sans-serif; }
+#futuresGrid .standing-rank { font:600 17px Oswald,sans-serif; }
+.news-story { display:flow-root; }
+.news-story .story-thumb { float:left; width:clamp(95px,18vw,180px); aspect-ratio:16/10; object-fit:cover; margin:0 16px 6px 0; border-radius:8px; }
+.story-thumb[src$=".svg"] { background:var(--surface2); object-fit:contain; padding:10px; }
+.watch-guide { margin:12px 0; font-size:14px; color:var(--muted); }
+.watch-guide summary, .watch-guide a { cursor:pointer; font-weight:700; color:var(--text); }
+
+/* Each side feeds into the Finals. */
+#bracket .playoff-bracket-layout { background:radial-gradient(ellipse at center,#db9c281c,transparent 55%); padding:12px 0; }
+#bracket .nba-finals { border:1px solid #c59947; background:linear-gradient(160deg,#322712,#111826 70%); color:#fff; box-shadow:0 12px 40px #0003; }
+.finals-cup { display:block; width:90px; margin:auto; filter:drop-shadow(0 2px 10px #ffc05340); }
+#bracket .nba-finals h3 { color:#f3ce83; text-transform:uppercase; }
+#bracket .user-match button { font-weight:700; font-size:12px; min-height:41px; overflow-wrap:anywhere; }
+#bracket .user-match small { font-size:10px; letter-spacing:.06em; }
+#bracket .user-match img { width:28px; height:28px; flex:none; }
+#bracket .user-match button.picked { box-shadow:inset 3px 0 #de962c; background:#de962c24; color:var(--text); }
+#bracket .bracket-rounds { grid-template-columns:repeat(3,minmax(0,1fr)); }
+#bracket .bracket-side, #bracket .conference-bracket { min-width:0; }
+#bracket .conference-bracket h3 { text-transform:uppercase; letter-spacing:.06em; }
+@media(max-width:1100px) {
+  #bracket .playoff-bracket-layout { grid-template-columns:480px 200px 480px; overflow-x:auto; }
+  #bracket .play-in-grid { grid-template-columns:repeat(3,1fr); }
+  #bracket .bracket-rounds { overflow:visible; }
+}
+@media(max-width:980px) {
+  #standingsTable { grid-template-columns:1fr; }
+}
+@media(max-width:720px) {
+  #futuresGrid { grid-template-columns:1fr; }
+  #standingsTable tr > * { font-size:12px; padding:9px 4px; }
+  #standingsTable td:nth-child(2) { white-space:normal; }
+  #standingsTable .team-mark { width:22px; height:22px; }
+}
+select.team-picker { border-radius:9px; border:1px solid var(--line); box-shadow:inset 3px 0 #df692c; padding-left:14px; cursor:pointer; }
+select.team-picker:focus-visible, #injurySearch:focus-visible { outline:2px solid #e68444; outline-offset:2px; }
+@media(prefers-reduced-motion:no-preference) {
+  @keyframes court-enter { from { opacity:0; transform:translateY(-7px); } }
+  #searchDialog[open] .search-field, #searchResults .search-result, .injury-team, #bracket .picked { animation:court-enter .2s ease-out; }
+  #searchButton, select.team-picker, #bracket .user-match button, .story-thumb { transition:box-shadow .18s, border-color .18s, transform .18s; }
+  #searchButton:hover, select.team-picker:hover { border-color:#df692c; transform:translateY(-1px); }
+  .news-story a:hover img { transform:scale(1.035); }
+}
+
+.bracket-jumps { display:none; }
+@media(max-width:1100px) {
+  .bracket-jumps { display:flex; gap:8px; }
+  .bracket-jumps button { background:var(--surface2); border:1px solid var(--line); color:var(--text); flex:1; border-radius:7px; min-height:42px; }
+  #predict .section-heading { flex-direction:column; align-items:stretch; }
+  #predict .transaction-filters { justify-content:flex-start; flex-wrap:wrap; }
+  #predict .bracket-season-controls { flex-wrap:wrap; }
+  #bracket .bracket-intro { flex-wrap:wrap; }
+  #bracket .playoff-bracket-layout { overscroll-behavior-inline:contain; }
+}

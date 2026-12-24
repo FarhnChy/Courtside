@@ -41,7 +41,7 @@ async function run() {
   assert.match(gameCenter.innerHTML, /class="">0<\/span>/, 'a real zero score must remain visible');
   assert.doesNotMatch(gameCenter.innerHTML, /Waiting for game to start/);
 
-  vm.runInContext(source.slice(source.indexOf('const teamLogoPath ='), source.indexOf('const logo=')), context);
+  vm.runInContext(source.slice(source.indexOf('const teamCode ='), source.indexOf('const logo=')), context);
   for (const code of 'ATL BOS BKN CHA CHI CLE DAL DEN DET GSW HOU IND LAC LAL MEM MIA MIL MIN NOP NYK OKC ORL PHI PHX POR SAC SAS TOR UTA WAS NO NY GS SA UTAH WSH PHO'.split(' ')) {
     const file = vm.runInContext(`teamLogoPath('${code}')`, context);
     const bytes = fs.readFileSync(path.join(__dirname, '../public', file));

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#09111f" />
   <title>Courtside</title>
-  <link rel="icon" type="image/svg+xml" href="courtside-icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="courtside-mark.svg" />
   <link rel="apple-touch-icon" href="courtside-touch.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -30,7 +30,7 @@
       <button data-view="freeAgentsView">Free Agents</button>
       <button data-view="futures">Awards</button>
     </nav>
-    <div class="top-actions"><button class="fantasy-home" id="fantasyHubButton" title="Open fantasy team" aria-label="Open fantasy team">Fantasy</button><button class="live-home" id="liveHome" title="Go to today's scores"><span class="live-dot"></span> LIVE</button><button class="brand-account top-account" id="userHubButton" aria-label="Open account and preferences" title="Account and preferences"><img class="account-logo-image" src="courtside-icon.svg" alt="" aria-hidden="true"><img class="account-avatar-image" id="brandAccountImage" alt=""></button></div>
+    <div class="top-actions"><button class="fantasy-home" id="fantasyHubButton" title="Open fantasy team" aria-label="Open fantasy team">Fantasy</button><button class="live-home" id="liveHome" title="Go to today's scores"><span class="live-dot"></span> LIVE</button><button class="brand-account top-account" id="userHubButton" aria-label="Open account and preferences" title="Account and preferences"><img class="account-logo-image" src="courtside-mark.svg" alt="" aria-hidden="true"><img class="account-avatar-image" id="brandAccountImage" alt=""></button></div>
   </header>
 
   <main>
@@ -86,13 +86,16 @@
     </section>
 
     <section id="standings" class="view">
-      <div class="section-heading"><div><p class="eyebrow" id="standingsSeason">NBA SEASON</p><h1>Conference standings</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="standings">Refresh</button><div class="segmented" id="conferencePicker"><button class="active" data-conference="east">East</button><button data-conference="west">West</button></div></div></div>
+      <div class="section-heading"><div><p class="eyebrow" id="standingsSeason">NBA SEASON</p><h1>Conference standings</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="standings">Refresh</button><button class="refresh-button" id="standingsDetails" aria-pressed="false">Full stats</button></div></div>
       <section class="panel table-panel" id="standingsTable"></section>
     </section>
 
     <section id="scheduleView" class="view">
       <div class="section-heading"><div><h1>Schedule hub</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="schedule">Refresh</button><input class="team-picker" id="scheduleStart" type="date" aria-label="Schedule start date"><select class="team-picker" id="scheduleRange" aria-label="Schedule range"><option value="7">7 days</option><option value="14">14 days</option></select><select class="team-picker" id="scheduleTeam" aria-label="Filter schedule by team"><option value="all">All teams</option></select><select class="team-picker" id="scheduleStatus" aria-label="Filter schedule by status"><option value="all">All games</option><option value="pre">Scheduled</option><option value="in">Live</option><option value="post">Final</option></select></div></div>
-      <section class="panel schedule-panel"><p class="muted" id="scheduleTimestamp">Loading released schedule...</p><div id="scheduleHub"></div></section>
+      <section class="panel schedule-panel"><p class="muted" id="scheduleTimestamp">Loading released schedule...</p><details class="watch-guide"><summary>Free viewing options</summary>
+        <p><a href="https://www.youtube.com/@NBA" target="_blank" rel="noopener noreferrer">NBA highlights ↗</a> · <a href="https://streamfree.top/" target="_blank" rel="noopener noreferrer nofollow">StreamFree ↗</a> (independent site)</p>
+        <p>Live coverage and rights vary. External streams are unverified. Consider an ad blocker and avoid downloads or permission prompts.</p>
+      </details><div id="scheduleHub"></div></section>
     </section>
 
     <section id="predict" class="view">
@@ -111,7 +114,7 @@
     </section>
 
     <section id="injuriesView" class="view">
-      <div class="section-heading"><div><h1>League injury report</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="injuries">Refresh</button><p class="muted" id="injuryTimestamp">Loading updates…</p></div></div>
+      <div class="section-heading"><div><h1>League injury report</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="injuries">Refresh</button><input id="injurySearch" class="team-picker" type="search" placeholder="Find a team or player" aria-label="Filter injuries by team or player"></div></div>
       <div id="injuryReport" class="injury-grid"><div class="panel empty-state">Loading injury reports…</div></div>
     </section>
 

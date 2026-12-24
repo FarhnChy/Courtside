@@ -21,6 +21,30 @@ async function run() {
   });
   const server = http.createServer((req, res) => {
     const route = new URL(req.url, 'http://localhost').pathname;
+    // Fixed feeds let both layouts run without contacting the NBA.
+    if (route === '/api/awards') {
+      const players = [{ rank: 1, player: 'Test Player', team: 'BOS', stats: '25 PPG' }];
+      return res.end(JSON.stringify({ ladders: ['mvp', 'rookie', 'ppg'].map(id => ({
+        id, title: id.toUpperCase(), players, date: '2026-12-01', url: 'https://www.nba.com/'
+      })) }));
+    }
+    if (route === '/api/standings') {
+      const conferences = ['east', 'west'].map(id => ({
+        id, name: id === 'east' ? 'Eastern' : 'Western',
+        teams: Array.from({ length: 10 }, (_, index) => ({
+          id: id + index, seed: index + 1, displayName: 'Team ' + (index + 1),
+          logo: '/team-logos/' + (id === 'east' ? 'bos' : 'lal') + '.png',
+          wins: 20 - index, losses: index, pct: '.600', gb: index
+        }))
+      }));
+      return res.end(JSON.stringify({ conferences, season: 2027 }));
+    }
+    if (route === '/api/injuries') {
+      return res.end(JSON.stringify({ teams: [
+        { displayName: 'Boston Celtics', abbreviation: 'BOS', injuries: [{ player: 'Player Green' }] },
+        { displayName: 'Los Angeles Lakers', abbreviation: 'LAL', injuries: [{ player: 'Player Gold' }] }
+      ] }));
+    }
     if (route.startsWith('/api/') && !route.startsWith('/api/fantasy/')) {
       res.writeHead(503);
       return res.end('Live feed disabled in browser tests');
@@ -33,7 +57,7 @@ async function run() {
     const base = `http://127.0.0.1:${server.address().port}`;
     const executable = process.env.BROWSER_PATH || 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
     const profile = path.join(temporary, 'browser');
-    browser = spawn(executable, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+    browser = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--remote-debugging-port=0', `--user-data-dir=${profile}`, 'about:blank'], { windowsHide: true, stdio: 'ignore' });
     let launchError; browser.on('error', error => { launchError = error; });
     let port;
     for (let i = 0; i < 100; i++) {
@@ -77,8 +101,41 @@ async function run() {
       };
       return { sessionId, evaluate, wait, navigate: url => send('Page.navigate', { url }, sessionId) };
     }
+    await fs.mkdir(artifacts, { recursive: true });
+    async function capture(target, label) {
+      await send('Page.bringToFront', {}, target.sessionId);
+      await target.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+      const shot = await send('Page.captureScreenshot', { format: 'png' }, target.sessionId);
+      await fs.writeFile(path.join(artifacts, label + '.png'), Buffer.from(shot.data, 'base64'));
+    }
     const owner = await page(); const friend = await page(true);
     for (const target of [owner, friend]) {
+      const size = target === owner ? 'desktop' : 'mobile';
+      await target.navigate(`${base}/#standings`);
+      await target.wait('document.querySelectorAll(".conference-table").length === 2');
+      assert.match(await target.evaluate('document.querySelector(".conference-table h2").textContent'), /Western/);
+      await capture(target, 'standings-' + size);
+      await target.evaluate('document.querySelector("#standingsDetails").click()');
+      assert.equal(await target.evaluate('getComputedStyle(document.querySelector(".conference-table th:last-child")).display'), 'table-cell');
+      await target.evaluate(`document.querySelector('[data-view="injuriesView"]').click()`);
+      await target.wait('document.querySelectorAll(".injury-team").length === 2');
+      for (const term of ['gold', 'Lakers']) {
+        await target.evaluate(`document.querySelector('#injurySearch').value = '${term}'; document.querySelector('#injurySearch').dispatchEvent(new Event('input'))`);
+        assert.equal(await target.evaluate('document.querySelectorAll(".injury-team").length'), 1);
+      }
+      await target.evaluate("document.querySelector('#openBracketTool').click()");
+      await target.wait('document.querySelector(".finals-cup")');
+      await capture(target, 'bracket-' + size);
+      assert.equal(await target.evaluate('document.documentElement.scrollWidth <= innerWidth'), true, 'bracket fits screen');
+      await target.evaluate(`document.querySelector('.playoff-bracket-layout').scrollLeft = 600;
+        document.querySelector('.right-side [data-bracket-key]').click()`);
+      assert.equal(await target.evaluate('Boolean(document.querySelector(".right-side .picked"))'), true);
+      if (size === 'mobile') assert.ok(await target.evaluate('document.querySelector(".playoff-bracket-layout").scrollLeft > 0'));
+      await target.evaluate(`document.querySelector('[data-view="futures"]').click()`);
+      await target.wait('document.querySelectorAll(".race-mark").length === 3');
+      assert.equal(await target.evaluate('document.querySelector("#futuresGrid time")'), null);
+      assert.ok(await target.evaluate('document.querySelector(".race-mark").width >= 100'));
+      await capture(target, 'awards-' + size);
       await target.navigate(`${base}/?demo=1#fantasy`);
       await target.wait('document.querySelector("#impactBoard")?.textContent.includes("Alex Morgan")');
       assert.equal(await target.evaluate('document.querySelector("#impactDemo").hidden'), false);
@@ -102,7 +159,9 @@ async function run() {
       assert.equal(await target.evaluate('document.documentElement.scrollWidth <= innerWidth'), true);
     }
     console.log('Sample-data demo verified on desktop and mobile with live feeds disabled');
-    await owner.navigate(`${base}/fantasy.html`); await owner.wait('document.querySelector("#createLeague") && document.querySelector("#fantasyNotice").textContent.includes("saved on this server")');
+    await owner.evaluate('document.querySelector("#fantasyHubButton").click()');
+    await owner.wait('document.querySelector("#createLeague") && document.querySelector("#fantasyNotice").textContent.includes("saved on this server")');
+    await capture(owner, 'fantasy-home');
     await owner.evaluate(`(() => { const form = document.querySelector('#createLeague'); form.elements.name.value = 'Browser Friends'; form.elements.teamName.value = 'Home Team'; form.elements.capacity.value = '2'; form.elements.draftSeconds.value = '120'; form.elements.rosterSize.value = '6'; form.elements.starters.value = '3'; form.requestSubmit(); })()`);
     await owner.wait('document.querySelector("#recoveryDialog").open');
     const recovery = await owner.evaluate('document.querySelector("#recoveryValue").value');

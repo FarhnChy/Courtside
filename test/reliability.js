@@ -4,11 +4,20 @@ const path = require('node:path');
 const vm = require('node:vm');
 const espn = require('../lib/espn');
 const finance = require('../lib/finance');
-const { ladderArticles, parseLadder } = require('../lib/awards');
+const { statLeaders, ladderArticles, parseLadder } = require('../lib/awards');
 const { requestHandler } = require('../server');
 const { createFantasy, secret } = require('../lib/fantasy');
 
 async function run() {
+  const rows = Array.from({ length: 7 }, (_, i) => ({
+    id: String(i), games: 1, name: 'Player ' + i, stats: { ppg: i, bpg: 6 - i, apg: null }
+  }));
+  const leaders = statLeaders(rows, '2026-27');
+  assert.deepEqual(leaders.map(group => group.id), ['ppg', 'bpg', 'apg', 'rpg', 'spg']);
+  assert.deepEqual(leaders[0].players.map(row => row.id), ['6', '5', '4', '3', '2']);
+  assert.equal(leaders[1].players[0].id, '0');
+  assert.equal(leaders[2].players.length, 0);
+
   const originalFetch = global.fetch, originalNow = Date.now;
   let time = originalNow(), offline = false, mismatch = false;
   const optionalRequests = [];

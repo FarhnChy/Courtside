@@ -42,7 +42,7 @@
       if (version !== revision) return;
       if (String(payload.game?.id) !== String(id) || !payload.game?.away || !payload.game?.home || !payload.game?.status) throw new Error('Invalid game');
       game = payload.game; persist(); render();
-      status(`Updated ${new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' })} · refreshes every 20s`);
+      status('Refreshes every 20s');
     } catch (_) { if (version === revision) status('Update unavailable · showing last saved score. Retrying automatically.'); }
     finally { busy = false; if (version !== revision && game) refresh(); }
   }
