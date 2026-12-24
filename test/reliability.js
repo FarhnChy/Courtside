@@ -185,12 +185,12 @@ async function run() {
   const app = fs.readFileSync(path.join(__dirname, '../public/app.js'), 'utf8');
   const profileNode = { innerHTML: '', showModal() {} }, fetched = [];
   const context = vm.createContext({ document: { querySelector: () => profileNode }, playerProfileHeader: () => '', profileFallbackStats: () => 'fallback',
-    loadingState: () => '', pointsChart: () => '', renderAwards: () => '', rosterState: {}, fetchApi: async url => { fetched.push(url); return { ok: true, json: async () => ({ history: [] }) }; } });
+    freeAgentTables: () => '', loadingState: () => '', pointsChart: () => '', renderAwards: () => '', rosterState: {}, fetchApi: async url => { fetched.push(url); return { ok: true, json: async () => ({ history: [] }) }; } });
   vm.runInContext(app.slice(app.indexOf('let profileRequest ='), app.indexOf("document.querySelector('#closePlayerDialog')")), context);
   await context.openPlayerProfile('42', { name: 'Unmatched', idProvider: 'nba', espnId: null });
-  assert.deepEqual(fetched, []);
+  assert.deepEqual(fetched, ['/api/free-agents/42/history?name=Unmatched']);
   await context.openPlayerProfile('999', { name: 'Matched', idProvider: 'nba', espnId: '42' });
-  assert.deepEqual(fetched, ['/api/players/42']);
+  assert.deepEqual(fetched.slice(1), ['/api/free-agents/999/history?name=Matched', '/api/players/42']);
 
   const fantasySource = fs.readFileSync(path.join(__dirname, '../public/fantasy.js'), 'utf8');
   const manager = { id: 'manager', roster: ['a', 'b'], ir: [], todayLineup: ['a'], nextLineup: ['a'] };

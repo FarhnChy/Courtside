@@ -7,6 +7,8 @@ function leagueDay(date) {
 function eventRibbon(day, games) {
   let theme, label;
   if (day.endsWith('-12-25')) [theme, label] = ['holiday', 'Christmas Day'];
+  else if (day.endsWith('-12-31')) [theme, label] = ['new-year', 'New Year’s Eve'];
+  else if (day.endsWith('-01-01')) [theme, label] = ['new-year', 'New Year’s Day'];
   else if (day >= '2027-02-19' && day <= '2027-02-21') [theme, label] = ['phoenix', 'All-Star · Phoenix 2027'];
   else if (games.some(game => game?.postseason)) [theme, label] = ['postseason', 'NBA Playoffs'];
   else return '';
@@ -43,7 +45,10 @@ async function loadMatchupHistory(dialog, game) {
     const { matchup } = await response.json();
     if (!matchup) throw new Error();
     if (!node.isConnected || !dialog.open) return;
-    const dispose = module.showHistory(node, matchup, game.away.abbreviation, game.home.abbreviation);
+    const dispose = module.showHistory(node, matchup, game.away.abbreviation, game.home.abbreviation, (date, id) => {
+      dialog.close();
+      openScoreGame(leagueDay(date), id);
+    });
     dialog.addEventListener('close', dispose, { once: true });
   } catch {
     node.textContent = 'Matchup history is unavailable right now.';
@@ -83,7 +88,7 @@ function renderGameNight(games, stale) {
       ${status.state !== 'pre' ? '<b>' + escapeHtml(team.score ?? '—') + '</b>' : ''}</span>`;
     const color = team => /^#[a-f0-9]{6}$/i.test(team.color) ? team.color : '#475982';
     const spotlight = index === 0;
-    return `<button class="home-game${spotlight ? ' featured-game' : ''}" data-home-id="${escapeHtml(game.id)}" aria-haspopup="dialog"
+    return `<button class="home-game${spotlight ? ' featured-game' : ''}" data-home-id="${escapeHtml(game.id)}" ${status.completed ? '' : 'aria-haspopup="dialog"'}
       style="--away:${color(away)};--home:${color(home)}">
       ${spotlight ? '<span class="featured-label">' + (favorite(game) ? 'Your team' : 'Game of the night') + '</span>' : ''}
       <span class="game-kicker ${!stale && status.state === 'in' ? 'on-air' : ''}">${favorite(game) ? '★ ' : ''}${escapeHtml(statusLabel(status))}</span>
@@ -91,7 +96,9 @@ function renderGameNight(games, stale) {
       <span class="game-link">${escapeHtml(game.venue || 'Matchup details')} →</span></button>`;
   }).join('');
   root.querySelectorAll('.home-game').forEach((button,i) => {
-    button.onclick = () => openScheduleMatchup(sorted[i], () => openScoreGame(date, sorted[i].id));
+    const game = sorted[i];
+    const open = () => openScoreGame(date, game.id);
+    button.onclick = game.status.completed ? open : () => openScheduleMatchup(game, open);
     if (button.dataset.homeId === focused) button.focus({preventScroll:true});
   });
 }
@@ -100,10 +107,17 @@ async function openScoreGame(date, id) {
   activateView('scores');
   await selectScoreDate(date);
   const game = games.find(item => String(item.id) === String(id));
-  if (!game) return;
+  if (!game || isoDate(live.date) !== date) return;
+  await showScoreDetails(game);
+}
+
+async function showScoreDetails(game) {
   selected = game;
   renderCards();
   enhanceScoreCards();
-  loadGame(game.id);
-  document.querySelector('#gameCenter').scrollIntoView({block:'start'});
+  await loadGame(game.id);
+  if (selected?.id !== game.id || !document.querySelector('#scores').classList.contains('active-view')) return;
+  const center = document.querySelector('#gameCenter');
+  center.focus({preventScroll:true});
+  center.scrollIntoView({block:'start', behavior:motionPreference.matches ? 'instant' : 'smooth'});
 }

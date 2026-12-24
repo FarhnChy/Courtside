@@ -10,7 +10,7 @@ interface History {
   series: {
     title: string;
     summary: string;
-    meetings: { date: string; teams: { code: string; score: string }[] }[];
+    meetings: { id?: string; date: string; teams: { code: string; score: string }[] }[];
   }[];
   teams: Side[];
 }
@@ -20,7 +20,8 @@ function Form({ side }: { side: Side }) {
     <b key={i} data-result={result}>{result}</b>)}{!side.form.length && '—'}</span>;
 }
 
-function Comparison({ history, away, home }: { history: History; away: string; home: string }) {
+type OpenGame = (date: string, id: string) => void;
+function Comparison({ history, away, home, openGame }: { history: History; away: string; home: string; openGame: OpenGame }) {
   const a = history.teams.find(team => team.code === away);
   const b = history.teams.find(team => team.code === home);
   const form = a?.form.length || b?.form.length;
@@ -31,10 +32,11 @@ function Comparison({ history, away, home }: { history: History; away: string; h
     {history.series.map((group, index) => <section key={index}>
       <h3>{group.title}</h3>
       <div>{group.summary}</div>
-      {group.meetings.map(({ date, teams }) => <div className="meeting" key={date}>
+      {group.meetings.map(({ id, date, teams }) => <button type="button" className="meeting" key={id || date}
+        disabled={!id} onClick={() => id && openGame(date, id)}>
         <time>{new Date(date).toLocaleDateString('en-US', {month:'short', day:'numeric', timeZone:'America/New_York'})}</time>
         <strong>{teams.map(side => side.code + ' ' + side.score).join('  ·  ')}</strong>
-      </div>)}
+      </button>)}
     </section>)}
     {compare && <table>
       <thead><tr><th>{away}</th><th>Team form</th><th>{home}</th></tr></thead>
@@ -49,8 +51,8 @@ function Comparison({ history, away, home }: { history: History; away: string; h
   </>;
 }
 
-export function showHistory(node: HTMLElement, history: History, away: string, home: string) {
+export function showHistory(node: HTMLElement, history: History, away: string, home: string, openGame: OpenGame) {
   const root = createRoot(node);
-  root.render(<Comparison history={history} away={away} home={home}/>);
+  root.render(<Comparison history={history} away={away} home={home} openGame={openGame}/>);
   return () => root.unmount();
 }

@@ -78,11 +78,16 @@
 
     <section id="scores" class="view">
       <section id="favoriteDashboard" class="favorite-dashboard" hidden></section>
-      <div class="section-heading"><div><h1>Daily games</h1></div><p class="muted" id="feedStatus" role="status" aria-live="polite">Connecting to live data…</p></div>
+      <div class="section-heading"><div><h1>Games</h1></div><p class="muted" id="feedStatus" role="status" aria-live="polite">Connecting to live data…</p></div>
+      <div class="game-navigation" aria-label="Browse games" role="group">
+        <button class="secondary-action" data-game-days="-7">← Previous 7 days</button>
+        <button class="secondary-action" data-game-days="0">Today</button>
+        <button class="secondary-action" data-game-days="1">Next 7 days →</button>
+      </div>
       <div id="scoreRibbon"></div>
       <div class="score-grid" id="scoreGrid"></div>
       <div class="dashboard-grid">
-        <section class="panel game-center" id="gameCenter" aria-live="polite" aria-busy="false"></section>
+        <section class="panel game-center" id="gameCenter" tabindex="-1" aria-label="Game Center" aria-live="polite" aria-busy="false"></section>
         <aside class="side-stack">
           <section class="panel" id="leaders"></section>
           <section class="panel" id="injuries"></section>
@@ -97,6 +102,11 @@
 
     <section id="scheduleView" class="view">
       <div class="section-heading"><div><h1>Schedule hub</h1></div><div class="transaction-filters"><button class="refresh-button" data-refresh="schedule">Refresh</button><input class="team-picker" id="scheduleStart" type="date" aria-label="Schedule start date"><select class="team-picker" id="scheduleRange" aria-label="Schedule range"><option value="7">7 days</option><option value="14">14 days</option></select><select class="team-picker" id="scheduleTeam" aria-label="Filter schedule by team"><option value="all">All teams</option></select><select class="team-picker" id="scheduleStatus" aria-label="Filter schedule by status"><option value="all">All games</option><option value="pre">Scheduled</option><option value="in">Live</option><option value="post">Final</option></select></div></div>
+      <div class="game-navigation" role="group" aria-label="Browse schedule">
+        <button class="secondary-action" data-schedule-page="-1">← Earlier</button>
+        <button class="secondary-action" data-game-days="0">Today</button>
+        <button class="secondary-action" data-schedule-page="1">Later →</button>
+      </div>
       <section class="panel schedule-panel">
         <p class="muted" id="scheduleTimestamp">Loading released schedule...</p>
         <template id="scheduleWatch">

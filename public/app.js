@@ -213,22 +213,28 @@ function renderScheduleHub() {
   if(start&&!start.value)start.value=scheduleHub.query.start||dateValue(new Date());
   if(range)range.value=scheduleHub.query.days;
   if(status)status.value=scheduleHub.query.status;
-  const allTeams=[...new Set(scheduleHub.days.flatMap(day=>day.games.flatMap(game=>[game.away.abbreviation,game.home.abbreviation]).filter(Boolean)))].sort();
+  const allTeams=[...new Set(scheduleHub.days.flatMap(day=>day.games.flatMap(game=>[game.away.abbreviation,game.home.abbreviation]).filter(Boolean)).map(teamCode))].sort();
+  if (scheduleHub.query.team !== 'all' && !allTeams.includes(scheduleHub.query.team)) allTeams.push(scheduleHub.query.team);
   scheduleHub.teams=allTeams;
   if(team){const current=scheduleHub.query.team;team.innerHTML='<option value="all">All teams</option>'+allTeams.map(scheduleTeamOption).join('');team.value=allTeams.includes(current)?current:'all';scheduleHub.query.team=team.value}
   const gamesByDay=scheduleHub.days.map(day=>({
     ...day,
-    games:day.games.filter(game=>(scheduleHub.query.team==='all'||game.away.abbreviation===scheduleHub.query.team||game.home.abbreviation===scheduleHub.query.team)&&(scheduleHub.query.status==='all'||game.status.state===scheduleHub.query.status))
+    games:day.games.filter(game=>(scheduleHub.query.team==='all'||teamCode(game.away.abbreviation)===scheduleHub.query.team||teamCode(game.home.abbreviation)===scheduleHub.query.team)&&(scheduleHub.query.status==='all'||game.status.state===scheduleHub.query.status))
   })).filter(day=>day.games.length);
   const total = scheduleHub.days.reduce((sum, day) => sum + day.count, 0);
   document.querySelector('#scheduleTimestamp').innerHTML = `${total} game${total === 1 ? '' : 's'} loaded - ${sourceBadge(scheduleHub.source,'Schedule')}`;
-  root.innerHTML = gamesByDay.length ? `<div class="schedule-days">${gamesByDay.map(day=>`<section class="schedule-day">${eventRibbon(day.date, day.games)}<div class="schedule-day-head"><button class="schedule-date-jump" data-schedule-date="${escapeHtml(day.date)}">${new Date(`${day.date}T12:00:00`).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</button><span>${day.games.length} game${day.games.length===1?'':'s'}</span></div>${day.games.map(game=>`<article class="schedule-game"><time>${escapeHtml(scheduleGameTime(game))}</time><button type="button" class="schedule-matchup" aria-haspopup="dialog">${logo(game.away.abbreviation,'mini-logo')}<strong>${escapeHtml(game.away.abbreviation)}</strong><span>at</span>${logo(game.home.abbreviation,'mini-logo')}<strong>${escapeHtml(game.home.abbreviation)}</strong></button><div class="schedule-context"><span class="${game.status.state === 'in' ? 'on-air' : ''}">${escapeHtml(game.status.state === 'in' ? statusLabel(game.status) : scheduleStatusLabel(game.status))}</span><strong>${escapeHtml(game.venue || 'Arena TBD')}</strong><small>Home team · ${escapeHtml(game.home.displayName || game.home.abbreviation)}</small><div class="schedule-actions"><button class="secondary-action schedule-view-game" type="button" data-game-date="${escapeHtml(day.date)}" data-game-id="${escapeHtml(game.id)}">View game</button>${document.querySelector('#scheduleWatch').innerHTML}</div></div></article>`).join('')}</section>`).join('')}</div>` : '<div class="empty-state designed-empty"><strong>No games match these filters</strong><span>Change the team, status, date, or range to see released games.</span></div>';
+  root.innerHTML = gamesByDay.length ? `<div class="schedule-days">${gamesByDay.map(day=>`<section class="schedule-day">${eventRibbon(day.date, day.games)}<div class="schedule-day-head"><button class="schedule-date-jump" data-schedule-date="${escapeHtml(day.date)}">${new Date(`${day.date}T12:00:00`).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}</button><span>${day.games.length} game${day.games.length===1?'':'s'}</span></div>${day.games.map(game=>`<article class="schedule-game"><time>${escapeHtml(scheduleGameTime(game))}</time><button type="button" class="schedule-matchup" aria-haspopup="dialog">${logo(game.away.abbreviation,'mini-logo')}<strong>${escapeHtml(game.away.abbreviation)}${game.status.state === 'pre' ? '' : ' ' + escapeHtml(game.away.score ?? '—')}</strong><span>at</span>${logo(game.home.abbreviation,'mini-logo')}<strong>${escapeHtml(game.home.abbreviation)}${game.status.state === 'pre' ? '' : ' ' + escapeHtml(game.home.score ?? '—')}</strong></button><div class="schedule-context"><span class="${game.status.state === 'in' ? 'on-air' : ''}">${escapeHtml(game.status.state === 'in' ? statusLabel(game.status) : scheduleStatusLabel(game.status))}</span><strong>${escapeHtml(game.venue || 'Arena TBD')}</strong><small>Home team · ${escapeHtml(game.home.displayName || game.home.abbreviation)}</small><div class="schedule-actions"><button class="secondary-action schedule-view-game" type="button" data-game-date="${escapeHtml(day.date)}" data-game-id="${escapeHtml(game.id)}">View game</button>${document.querySelector('#scheduleWatch').innerHTML}</div></div></article>`).join('')}</section>`).join('')}</div>` : '<div class="empty-state designed-empty"><strong>No games match these filters</strong><span>Change the team, status, date, or range to see released games.</span></div>';
   const visibleGames = gamesByDay.flatMap(day => day.games);
   root.querySelectorAll('.schedule-game').forEach((row, index) => {
     const matchup = row.querySelector('.schedule-matchup');
     const view = row.querySelector('.schedule-view-game');
     const game = visibleGames[index];
-    const open = () => { matchup.focus({ preventScroll: true }); openScheduleMatchup(game, () => view.click()); };
+    if (game.status.completed) matchup.removeAttribute('aria-haspopup');
+    const open = () => {
+      if (game.status.completed) return openScoreGame(view.dataset.gameDate, game.id);
+      matchup.focus({ preventScroll: true });
+      openScheduleMatchup(game, () => view.click());
+    };
     row.onclick = event => {
       if (!event.target.closest('.schedule-actions')) open();
     };
@@ -239,14 +245,16 @@ function renderScheduleHub() {
   });
   root.querySelectorAll('[data-schedule-date]').forEach(item=>item.onclick=()=>{selectScoreDate(item.dataset.scheduleDate);activateView('scores')});
 }
+let scheduleRequest = 0;
 async function loadScheduleHub() {
+  const request = ++scheduleRequest;
   const start=document.querySelector('#scheduleStart')?.value || scheduleHub.query.start || dateValue(new Date());
   const days=document.querySelector('#scheduleRange')?.value || scheduleHub.query.days;
   scheduleHub.query={...scheduleHub.query,start,days,team:document.querySelector('#scheduleTeam')?.value||scheduleHub.query.team,status:document.querySelector('#scheduleStatus')?.value||scheduleHub.query.status};
   document.querySelector('#scheduleHub').innerHTML=loadingState('table');
-  try{const response=await fetchApi(`/api/schedule?start=${scheduleHub.query.start}&days=${scheduleHub.query.days}`);if(!response.ok)throw new Error('Schedule unavailable');const payload=await response.json();scheduleHub.days=payload.days;scheduleHub.retrievedAt=payload.retrievedAt;scheduleHub.source=payload.source;renderScheduleHub()}catch(_){document.querySelector('#scheduleHub').innerHTML=errorState('Released schedule is temporarily unavailable','schedule')}
+  try{const response=await fetchApi(`/api/schedule?start=${scheduleHub.query.start}&days=${scheduleHub.query.days}`);if(!response.ok)throw new Error('Schedule unavailable');const payload=await response.json();if(request!==scheduleRequest)return;scheduleHub.days=payload.days;scheduleHub.retrievedAt=payload.retrievedAt;scheduleHub.source=payload.source;renderScheduleHub()}catch(_){if(request!==scheduleRequest)return;document.querySelector('#scheduleHub').innerHTML=errorState('Released schedule is temporarily unavailable','schedule')}
 }
-function renderCards(){document.querySelector('#scoreGrid').innerHTML=games.map(g=>`<article class="score-card ${selected.id===g.id?'selected':''}" data-id="${g.id}"><div class="score-meta"><span class="${g.status==='LIVE'?'live':''}">${g.detail}</span><span>${g.status==='UPCOMING'?'MATCHUP':'NBA'}</span></div>${teamLine(g.away,g.records[0],g.as,g.status==='FINAL'&&g.as>g.hs)}${teamLine(g.home,g.records[1],g.hs,g.status==='FINAL'&&g.hs>g.as)}</article>`).join('');document.querySelectorAll('.score-card').forEach(c=>c.onclick=()=>{selected=games.find(g=>g.id==c.dataset.id);renderCards();renderGame()})}
+function renderCards(){document.querySelector('#scoreGrid').innerHTML=games.map(g=>`<article class="score-card ${selected.id===g.id?'selected':''}" data-id="${g.id}"><div class="score-meta"><span class="${g.status==='LIVE'?'live':''}">${g.detail}</span><span>${g.status==='UPCOMING'?'MATCHUP':'NBA'}</span></div>${teamLine(g.away,g.records[0],g.as,g.status==='FINAL'&&g.as>g.hs)}${teamLine(g.home,g.records[1],g.hs,g.status==='FINAL'&&g.hs>g.as)}</article>`).join('');}
 function teamLine(code,record,score,winner){return `<div class="team-row ${winner?'winner':''}"><button class="score-team-link" data-score-team="${escapeHtml(teams[code]?.id||'')}" aria-label="Open ${escapeHtml(teams[code]?.city||code)} roster">${logo(code)}</button><div><div class="team-name">${teams[code].city} <span class="team-full">${teams[code].name}</span>${record && record !== '—' ? ` <span class="team-card-record">(${escapeHtml(record)})</span>` : ''}</div></div><div class="team-score">${score??'—'}</div></div>`}
 const shots=[['made',18,48],['miss',28,20],['made',37,67],['miss',48,87],['made',55,35],['made',64,71],['miss',73,17],['made',82,50],['miss',89,82],['made',43,13],['miss',67,43],['made',32,81]];
 const plays=[['6:42','J. Brunson','Driving layup made · 2 PTS'],['7:03','J. Tatum','25-foot three missed'],['7:18','K. Porziņģis','Defensive rebound'],['7:31','M. Bridges','Personal foul · 3rd'],['7:46','J. Brown','Pullup jumper made · 2 PTS']];
@@ -742,7 +750,10 @@ async function loadGame(id, quiet = false) {
   if (live.source !== 'live') return renderGame();
   const root = document.querySelector('#gameCenter');
   root.setAttribute('aria-busy','true');
-  if (!quiet) root.innerHTML = loadingState();
+  if (!quiet) {
+    root.innerHTML = loadingState();
+    document.querySelector('#leaders').innerHTML = '';
+  }
   try {
     const cached = live.summaries.get(id);
     const selectedGame = games.find(game => String(game.id) === String(id));
@@ -761,12 +772,17 @@ function enhanceScoreCards() {
   document.querySelectorAll('.score-card').forEach(card => {
     card.tabIndex = 0; card.setAttribute('role','button');
     card.setAttribute('aria-label', `${card.querySelectorAll('.team-name')[0]?.textContent || 'Away team'} versus ${card.querySelectorAll('.team-name')[1]?.textContent || 'home team'}`);
-    card.onkeydown = event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); card.click(); setTimeout(enhanceScoreCards,0); } };
+    card.onkeydown = event => { if (event.target === card && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); card.click(); } };
   });
   document.querySelectorAll('.score-team-link[data-score-team]').forEach(button=>button.onclick=event=>{event.stopPropagation();if(button.dataset.scoreTeam)openTeamRoster(button.dataset.scoreTeam)});
 }
 
-document.querySelector('#scoreGrid').addEventListener('click', event => { const card = event.target.closest('.score-card'); if (card && live.source === 'live') setTimeout(() => { enhanceScoreCards(); loadGame(card.dataset.id); }, 0); });
+document.querySelector('#scoreGrid').addEventListener('click', event => {
+  const card = event.target.closest('.score-card');
+  if (!card || event.target.closest('button')) return;
+  const game = games.find(item => String(item.id) === card.dataset.id);
+  if (game) showScoreDetails(game);
+});
 enhanceScoreCards();
 function stepScoreDate(step) {
   const next = new Date(live.date);
@@ -867,6 +883,33 @@ live.timer = setInterval(() => {
   else loadScoreboard(true);
 }, 20_000);
 
+function browseSchedule(start, resetRange) {
+  document.querySelector('#scheduleStart').value = dateValue(start);
+  if (resetRange) {
+    document.querySelector('#scheduleRange').value = '7';
+    document.querySelector('#scheduleStatus').value = 'all';
+    document.querySelector('#scheduleTeam').value = 'all';
+  }
+  if (!document.querySelector('#scheduleView').classList.contains('active-view')) activateView('scheduleView');
+  window.scrollTo({top:0,behavior:'instant'});
+  loadScheduleHub();
+}
+document.querySelectorAll('[data-game-days]').forEach(button => button.onclick = () => {
+  const today = new Date();
+  const offset = Number(button.dataset.gameDays);
+  if (!offset) {
+    activateView('scores');
+    window.scrollTo({top:0,behavior:'instant'});
+    return selectScoreDate(dateValue(today));
+  }
+  today.setDate(today.getDate() + offset);
+  browseSchedule(today, true);
+});
+document.querySelectorAll('[data-schedule-page]').forEach(button => button.onclick = () => {
+  const start = new Date(scheduleHub.query.start + 'T12:00:00');
+  start.setDate(start.getDate() + Number(button.dataset.schedulePage) * Number(scheduleHub.query.days));
+  browseSchedule(start, false);
+});
 document.querySelector('#scheduleStart').onchange=loadScheduleHub;
 document.querySelector('#scheduleRange').onchange=loadScheduleHub;
 document.querySelector('#scheduleTeam').onchange=event=>{scheduleHub.query.team=event.target.value;renderScheduleHub()};
@@ -900,16 +943,18 @@ function renderLiveStandings() {
   root.querySelectorAll('[data-standing-team]').forEach(row=>{const open=()=>openTeamRoster(row.dataset.standingTeam);row.onclick=open;row.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open()}}});
 }
 
-function syncFinanceTeam(abbreviation, loadContracts=true) {
+function syncFinanceTeam(abbreviation) {
   const picker=document.querySelector('#contractTeam');
-  if (!abbreviation || !picker || ![...picker.options].some(option=>option.value===abbreviation)) return;
-  picker.value=abbreviation;
-  if (loadContracts) loadTeamContracts(abbreviation,document.querySelector('#contractSeason')?.value || document.querySelector('#capSeason').value);
+  if (!abbreviation || !picker) return;
+  // ESPN uses SA for the Spurs, while the contract feed uses SAS.
+  const match = [...picker.options].find(option => teamCode(option.value) === teamCode(abbreviation));
+  picker.value = match?.value || '';
+  loadTeamContracts(picker.value, document.querySelector('#contractSeason').value);
 }
 
 function syncRosterTeam(abbreviation, load=true) {
   const picker=document.querySelector('#teamPicker');
-  const option=[...picker.options].find(item=>item.dataset.abbreviation===abbreviation);
+  const option=[...picker.options].find(item=>teamCode(item.dataset.abbreviation)===teamCode(abbreviation));
   if (!option) return;
   picker.value=option.value;
   if (load) loadRoster(option.value);
@@ -946,7 +991,10 @@ async function loadTeams() {
     picker.innerHTML = payload.teams.map(team => `<option value="${team.id}" data-abbreviation="${escapeHtml(team.abbreviation)}">${escapeHtml(team.displayName)}</option>`).join('');
     populateFavoriteTeams(payload.teams);
     picker.onchange = () => { syncFinanceTeam(picker.selectedOptions[0]?.dataset.abbreviation); loadRoster(picker.value); };
-    if (payload.teams[0]) loadRoster(payload.teams[0].id);
+    if (selectedRosterId) {
+      picker.value = selectedRosterId;
+      syncFinanceTeam(picker.selectedOptions[0]?.dataset.abbreviation);
+    } else if (payload.teams[0]) picker.onchange();
   } catch (error) { document.querySelector('#rosterView').innerHTML = errorState('Team directory is temporarily unavailable','teams'); }
 }
 
@@ -1054,7 +1102,7 @@ function profileFallbackStats(player) {
     ['REB', Number(stats.rpg || 0).toFixed(1)],
     ['AST', Number(stats.apg || 0).toFixed(1)]
   ];
-  return `<div class="profile-stats">${values.map(([label, value]) => `<div><strong>${escapeHtml(value)}</strong><small>${label}</small></div>`).join('')}</div><div class="profile-section"><h3>NBA season history</h3><p>The full ESPN season-history table is not available for this player ID, so Courtside is showing the free-agent tracker averages used in the table.</p></div>`;
+  return `<div class="profile-stats">${values.map(([label, value]) => `<div><strong>${escapeHtml(value)}</strong><small>${label}</small></div>`).join('')}</div><div class="profile-section"><h3>NBA season history</h3><p>Season history is unavailable. The averages above come from the free-agent tracker.</p></div>`;
 }
 
 function renderProfileHistory(history) {
@@ -1070,6 +1118,34 @@ function renderAwards(awards = []) {
   return `<div class="profile-section"><h3>Career accolades</h3><div class="accolade-grid">${awards.map(award => `<article><strong>${escapeHtml(award.count)} ${escapeHtml(award.name)}</strong><small>${escapeHtml((award.seasons || []).join(' · '))}</small></article>`).join('')}</div></div>`;
 }
 
+function freeAgentTables(career, player, profile) {
+  const rows = career?.history || [];
+  const deals = career?.contracts || [];
+  const labels = ['PTS','REB','AST','GP','MIN','STL','BLK','FG%','3P%','FT%'];
+  const seasons = rows.length ? `
+    <section class="profile-section free-career">
+      <h3>NBA season history</h3>
+      <p>Regular season averages per game. A dash means the figure was unavailable.</p>
+      <div class="table-scroll"><table class="career-table">
+        <thead><tr><th>Season</th><th>Team</th><th>Salary</th>${labels.map(label => `<th>${label}</th>`).join('')}</tr></thead>
+        <tbody>${[...rows].sort((a,b) => b.season.localeCompare(a.season)).map(row => `
+          <tr><td>${escapeHtml(row.season)}</td><td>${escapeHtml(row.team)}</td>
+          <td class="salary">${escapeHtml(row.salary || '—')}</td>
+          ${labels.map(label => `<td>${escapeHtml(row.values[label] ?? '—')}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div>
+      <p><a href="${escapeHtml(career.source)}" target="_blank" rel="noopener noreferrer">Season data ↗</a> · Salary is shown for the reporting team.</p>
+    </section>` : profile?.history?.length ? renderProfileHistory(profile.history) : profileFallbackStats(player);
+  const contracts = deals.length ? `
+    <div class="table-scroll"><table class="career-table deals">
+      <thead><tr><th>Signed</th><th>Team at signing</th><th>Years</th><th>Deal value</th></tr></thead>
+      <tbody>${deals.map(deal => `<tr><td>${escapeHtml(deal.date)}</td><td>${escapeHtml(deal.team)}</td>
+        <td>${escapeHtml(deal.years)}</td><td class="salary">${escapeHtml(deal.total)}</td></tr>`).join('')}</tbody>
+    </table></div>
+    <p><a href="${escapeHtml(career.contractSource)}" target="_blank" rel="noopener noreferrer">SalarySwish ↗</a> lists reported deals at signing. Options and later changes can affect actual pay.</p>`
+    : '<p>Verified contract terms are unavailable for this player.</p>';
+  return seasons + `<section class="profile-section free-career"><h3>Contracts</h3>${contracts}</section>`;
+}
+
 let profileRequest = 0;
 async function openPlayerProfile(id, playerOverride = null, teamOverride = '') {
   const player = playerOverride || rosterState.roster?.players.find(item => String(item.id) === String(id)); if (!player || !id) return;
@@ -1078,8 +1154,20 @@ async function openPlayerProfile(id, playerOverride = null, teamOverride = '') {
   const header = playerProfileHeader(player, teamName);
   const request = ++profileRequest;
   root.innerHTML = header + loadingState(); dialog.showModal();
-  if (player.idProvider === 'nba' && !player.espnId) {
-    root.innerHTML = `${header}${profileFallbackStats(player)}`;
+  if (player.idProvider === 'nba') {
+    const read = async url => {
+      try { return await (await fetchApi(url)).json(); } catch { return null; }
+    };
+    const [career, profile] = await Promise.all([
+      read(`/api/free-agents/${id}/history?name=${encodeURIComponent(player.name)}`),
+      player.espnId ? read(`/api/players/${player.espnId}`) : null
+    ]);
+    if (request !== profileRequest) return;
+    currentProfileCandidate = {...player,id,teamName,profile,latest:profile?.history?.at(-1)};
+    root.innerHTML = header + freeAgentTables(career, player, profile) + pointsChart(profile?.recentPoints,profile?.nextGame)
+      + (profile && typeof CourtsideFantasyAnalysis !== 'undefined' ? fantasyProductionMarkup(profile) : '')
+      + renderAwards(profile?.awards);
+    if (player.espnId && dialog.open) rememberPlayer(root, currentProfileCandidate);
     return;
   }
   try {
@@ -1087,7 +1175,7 @@ async function openPlayerProfile(id, playerOverride = null, teamOverride = '') {
     const response = globalThis.courtsideDemoResponse?.(url) ?? await fetchApi(url); if (!response.ok) throw new Error('Profile unavailable'); const profile=await response.json();
     if (request !== profileRequest) return;
     const history = profile.history || []; const latest = history[history.length-1]; const detailedPlayer={...player,position:profile.positions||player.position}; const detailedHeader=playerProfileHeader(detailedPlayer,teamName); currentProfileCandidate={...detailedPlayer,id,teamName,profile,latest};
-    root.innerHTML = `${detailedHeader}${pointsChart(profile.recentPoints)}${typeof CourtsideFantasyAnalysis !== 'undefined' ? fantasyProductionMarkup(profile) : ''}${history.length ? renderProfileHistory(history) : profileFallbackStats(player)}${renderAwards(profile.awards)}`;
+    root.innerHTML = `${detailedHeader}${pointsChart(profile.recentPoints,profile.nextGame)}${typeof CourtsideFantasyAnalysis !== 'undefined' ? fantasyProductionMarkup(profile) : ''}${history.length ? renderProfileHistory(history) : profileFallbackStats(player)}${renderAwards(profile.awards)}`;
   } catch(error) { if (request === profileRequest) root.innerHTML = `${header}${profileFallbackStats(player)}`; }
   if (request === profileRequest && dialog.open) rememberPlayer(root, currentProfileCandidate);
 }
@@ -1096,7 +1184,9 @@ document.querySelector('#closePlayerDialog').onclick=()=>document.querySelector(
 document.querySelector('#playerDialog').onclick=event=>{if(event.target===event.currentTarget)event.currentTarget.close()};
 
 let rosterRequest = 0;
+let selectedRosterId;
 async function loadRoster(teamId) {
+  selectedRosterId = String(teamId);
   const request = ++rosterRequest;
   const root = document.querySelector('#rosterView');
   const team = hubState.teams.find(item => String(item.id) === String(teamId));
@@ -1185,7 +1275,7 @@ function renderInjuries(root, reports, query) {
             <span class="injury-main"><strong>${escapeHtml(item.player)}</strong><small>${escapeHtml(item.position)}</small></span>
             <span class="availability limited" data-status="${escapeHtml(item.status)}">${escapeHtml(item.status)}</span>
           </summary>
-          <div class="injury-detail"><p>${detail}</p><dl><div><dt>Expected return</dt><dd>${expected}</dd></div></dl>${profile}</div>
+          <div class="injury-detail"><p>${detail}</p><dl><div><dt>Expected return</dt><dd class="${item.returnDate ? 'return-date' : ''}">${expected}</dd></div></dl>${profile}</div>
         </details>`;
       }).join('');
       return `<section class="panel injury-team" data-injury-team="${escapeHtml(team.abbreviation || '')}" tabindex="-1"><div class="injury-team-header">${teamMark}<h2>${escapeHtml(team.displayName)}</h2></div>${injuries}</section>`;
@@ -1296,20 +1386,29 @@ async function loadPayrolls(season, cap) {
     picker.onchange=()=>{syncRosterTeam(picker.value);refreshContracts()}; seasonPicker.onchange=refreshContracts;
     document.querySelectorAll('[data-payroll-team]').forEach(row=>{const open=()=>{picker.value=row.dataset.payrollTeam;syncRosterTeam(picker.value);refreshContracts()};row.onclick=open;row.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open()}}});
     const selectedAbbreviation=document.querySelector('#teamPicker').selectedOptions[0]?.dataset.abbreviation;
-    if (selectedAbbreviation && [...picker.options].some(option=>option.value===selectedAbbreviation)) picker.value=selectedAbbreviation;
-    refreshContracts();
+    if (selectedAbbreviation) syncFinanceTeam(selectedAbbreviation);
+    else refreshContracts();
   } catch (error) { root.innerHTML = `<section class="panel">${errorState('Team payrolls are temporarily unavailable','finance')}</section>`; }
 }
 
+let contractRequest = 0;
 async function loadTeamContracts(abbreviation, season) {
+  const request = ++contractRequest;
   const root = document.querySelector('#contractContent'); root.innerHTML = '<div class="empty-state">Loading player contracts…</div>';
+  if (!abbreviation) {
+    root.textContent = 'Contracts are unavailable for this team.';
+    return;
+  }
   try {
     const response = await fetchApi(`/api/finance/teams/${abbreviation}/contracts`); if (!response.ok) throw new Error('Contracts unavailable');
     const payload = await response.json();
+    if (request !== contractRequest || !root.isConnected) return;
     const start = Math.max(0,payload.seasons.indexOf(season)); const future = payload.seasons.slice(start,start+2); if(!future.length)future.push(...payload.seasons.slice(0,2));
     root.innerHTML = `<div class="selected-team-heading"><div><h3>${escapeHtml(abbreviation)} salary commitments</h3><p class="contract-key"><span class="option-badge player">PO</span> Player option <span class="option-badge team">TO</span> Team option</p></div><a class="source-link" href="${escapeHtml(payload.source)}" target="_blank" rel="noreferrer">View source ↗</a></div><div class="table-scroll"><table class="contract-table"><thead><tr><th>Player</th><th>Age</th>${future.map(year=>`<th>${year}</th>`).join('')}<th>Guaranteed</th></tr></thead><tbody>${payload.players.map(player=>`<tr><td><strong>${escapeHtml(player.name)}</strong></td><td>${player.age??'-'}</td>${future.map(year=>`<td class="${year===season?'current-contract':''}">${player.salaries[year]?money(player.salaries[year]):'—'}${player.options?.[year]?`<span class="option-badge ${player.options[year]==='Player option'?'player':'team'}" title="${escapeHtml(player.options[year])}">${player.options[year]==='Player option'?'PO':'TO'}</span>`:''}</td>`).join('')}<td>${player.guaranteed?money(player.guaranteed):'—'}</td></tr>`).join('')}</tbody></table></div><button class="secondary-action show-cap-holds" id="showCapHolds">I want to see projected cap holds</button><div id="capHoldPanel" hidden></div>`;
     document.querySelector('#showCapHolds').onclick=event=>{event.currentTarget.hidden=true;const panel=document.querySelector('#capHoldPanel');panel.hidden=false;panel.innerHTML='<div class="empty-state compact-empty">Loading projected cap holds…</div>';loadCapHolds(abbreviation)};
-  } catch (error) { root.innerHTML = '<div class="empty-state">Player contracts are temporarily unavailable.</div>'; }
+  } catch (error) {
+    if (request === contractRequest && root.isConnected) root.innerHTML = '<div class="empty-state">Player contracts are temporarily unavailable.</div>';
+  }
 }
 
 async function loadCapHolds(abbreviation) {
@@ -1464,7 +1563,7 @@ function renderSearchResults(results) {
     if (item.kind === 'player') return openPlayerProfile(item.id, { id:item.id, idProvider:item.idProvider, espnId:item.espnId, stats:item.stats, name:item.name, position:item.position, headshot:item.headshot }, item.teamName);
     activateView('scores');
     const game = games.find(game => String(game.id) === String(item.id));
-    if (game) { selected = game; renderCards(); loadGame(game.id); }
+    if (game) showScoreDetails(game);
   });
 }
 document.querySelector('#globalSearchInput').oninput = event => {

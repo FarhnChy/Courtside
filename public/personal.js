@@ -1,12 +1,29 @@
-function pointsChart(rows) {
-  if (!rows?.length) return '';
+function pointsChart(rows = [], next) {
   const high = Math.max(1, ...rows.map(row => Number(row.points)));
-  return `<section class="recent-points"><h3>Recent scoring</h3><div>${rows.map(row => `
-    <div><strong>${escapeHtml(row.points)} PTS</strong>
+  const chart = rows.map(row => {
+    const linked = /^\d+$/.test(row.id);
+    const tag = linked ? 'button' : 'div';
+    const attrs = linked ? `type="button" data-past-game="${row.id}" data-day="${leagueDay(row.date)}"` : '';
+    return `<${tag} ${attrs}><strong>${escapeHtml(row.points)} PTS</strong>
       <i style="height:${Math.round(Number(row.points) / high * 52)}px"></i>
       <b>${escapeHtml(row.opponent)}</b><small>${escapeHtml(leagueDay(row.date).slice(5).replace('-', '/'))}</small>
-    </div>`).join('')}</div></section>`;
+    </${tag}>`;
+  }).join('');
+  const upcoming = next && Date.parse(next.date) > Date.now() ? `
+    <button type="button" class="secondary-action" data-next-game="${escapeHtml(next.id)}" data-day="${leagueDay(next.date)}">
+      Next game · ${escapeHtml(next.name)} · ${escapeHtml(new Date(next.date).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} →
+    </button>` : '';
+  return (chart ? `<section class="recent-points"><h3>Recent scoring</h3><div>${chart}</div></section>` : '') + upcoming;
 }
+
+document.querySelector('#playerProfile').addEventListener('click', event => {
+  const button = event.target.closest('[data-past-game],[data-next-game]');
+  if (!button) return;
+  const { day, pastGame, nextGame } = button.dataset;
+  document.querySelector('#playerDialog').close();
+  if (pastGame) return openScoreGame(day, pastGame);
+  location.hash = 'game/' + day + '/' + nextGame;
+});
 
 function addShareButton(container, hash) {
   const button = document.createElement('button');

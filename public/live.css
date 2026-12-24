@@ -1,5 +1,20 @@
 .brand-mark { width: 38px; height: 38px; display: block; object-fit: contain; filter: drop-shadow(0 4px 8px rgba(255,125,35,.16)); }
 .global-search { margin-right: 18px; }
+#searchButton, .search-field { position:relative; overflow:hidden; border-radius:8px; }
+#searchButton::after, .search-field::after {
+  content:""; position:absolute; bottom:0; left:25%; width:50%; height:2px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,#ff8b36,var(--gold),#ff8b36,transparent);
+  filter:drop-shadow(0 -1px 3px #f78a4080);
+}
+@keyframes search-beam {
+  from { transform:translateX(-150%); }
+  to { transform:translateX(150%); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  #searchButton::after, .search-field:focus-within::after { animation:search-beam 3.8s ease-in-out infinite; }
+  #searchButton:hover::after, #searchButton:focus-visible::after { animation-duration:1.8s; }
+}
 .global-search button { display: flex; gap: 7px; align-items: center; padding: 8px 11px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--muted); cursor: pointer; font-size: 13px; }
 .header-popover { position: fixed; inset: auto; z-index: 30; margin: 0; overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 10px 32px #0005; }
 .welcome-dialog { width: min(470px, calc(100% - 28px)); border: 1px solid var(--line); border-radius: 14px; padding: 24px; background: var(--surface); color: var(--text); }
@@ -285,6 +300,19 @@
 .career-table th, .career-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 .career-table th:first-child, .career-table td:first-child { text-align: left; }
 .career-table tbody tr:last-child { background: rgba(90,168,255,.08); }
+.free-career .career-table tbody tr:last-child { background:none; }
+.free-career .career-table tbody tr:first-child { background:rgba(90,168,255,.08); }
+.free-career .salary { color:var(--gold); font-weight:700; }
+.free-career p { font-size:13px; line-height:1.5; color:var(--muted); }
+.free-career a { color:var(--text); text-decoration:underline; }
+.free-career .deals { min-width:530px; }
+@media (max-width:600px) {
+  .free-career .career-table { min-width:0; width:auto; }
+  .free-career .career-table :is(th,td) { padding:9px 5px; }
+  .free-career table.deals { width:100%; }
+  .free-career .deals :is(th,td) { white-space:normal; text-align:left; }
+  .free-career .deals :last-child:is(th,td) { white-space:nowrap; text-align:right; }
+}
 .accolade-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin-top: 10px; }
 .accolade-grid article { padding: 11px 12px; border: 1px solid var(--line); border-radius: 7px; background: rgba(90,168,255,.04); }
 .accolade-grid strong, .accolade-grid small { display: block; }
@@ -319,7 +347,8 @@
 .injury-detail dl { margin: 0 0 4px; }
 .injury-detail dl div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
 .injury-detail dt { color: var(--muted); }
-.injury-detail dd { margin: 0; font-weight: 700; }
+.injury-detail dd { margin: 0; color: var(--muted); }
+.injury-detail .return-date { color: var(--gold); font-weight: 700; }
 @media(max-width:850px){.injury-grid{grid-template-columns:1fr}.roster-heading{min-height:128px;padding:18px}.team-picker{min-width:150px;max-width:48vw}}
 @media(max-width:600px){.roster-heading{grid-template-columns:1fr;gap:14px}.team-hero-counts dd{font-size:24px}.team-summary-grid .team-recent-moves{grid-column:1/-1}}
 @media(max-width:850px){.team-view-controls{align-items:flex-end;flex-direction:column}.coaching-grid{grid-template-columns:1fr 1fr}}

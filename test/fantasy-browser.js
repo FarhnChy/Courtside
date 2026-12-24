@@ -22,16 +22,36 @@ async function run() {
   const server = http.createServer((req, res) => {
     const route = new URL(req.url, 'http://localhost').pathname;
     // Fixed feeds let both layouts run without contacting the NBA.
+    if (route === '/api/free-agents') return res.end(JSON.stringify({players:[
+      {id:'201145',name:'Jeff Green',position:'F',type:'UFA',availability:'Available',stats:{ppg:11.6}}
+    ]}));
+    if (route === '/api/free-agents/201145/history') return res.end(JSON.stringify({
+      history:[{season:'2007-08',team:'SEA',values:{GP:80,PTS:10.5}},
+        {season:'2025-26',team:'HOU',salary:'$2,296,274',values:{GP:30,PTS:2.2}}],
+      contracts:[{team:'Houston Rockets',date:'Jul 9, 2025',years:'1',total:'$3,634,153'}],
+      source:'https://www.basketball-reference.com/', contractSource:'https://www.salaryswish.com/'
+    }));
     const cleveland = {id:'5', abbreviation:'CLE', displayName:'Cleveland Cavaliers'};
-    if (route === '/api/teams') return res.end(JSON.stringify({teams:[cleveland]}));
-    if (route === '/api/teams/5/roster') return res.end(JSON.stringify({
-      team:cleveland, coaches:[], players:Array.from({length:12}, (_,i)=>({
+    const teams = [cleveland, {id:'east0', abbreviation:'CHI', displayName:'Chicago Bulls'},
+      {id:'west0', abbreviation:'SA', displayName:'San Antonio Spurs'}];
+    if (route === '/api/teams') return res.end(JSON.stringify({teams}));
+    if (route === '/api/finance/cap') return res.end(JSON.stringify({exceptions:{},cap:100,secondApron:200}));
+    const seasons = ['2026-27'];
+    if (route === '/api/finance/payrolls') return res.end(JSON.stringify({seasons,
+      teams:teams.map(team => ({...team, abbreviation:team.abbreviation === 'SA' ? 'SAS' : team.abbreviation, salaries:{}}))
+    }));
+    const contract = route.match(/^\/api\/finance\/teams\/(CLE|CHI|SAS)\/contracts$/);
+    if (contract) return res.end(JSON.stringify({seasons, players:[{name:contract[1]+' Player',salaries:{}}]}));
+    const team = teams.find(item => route === '/api/teams/'+item.id+'/roster');
+    if (team) return res.end(JSON.stringify({
+      team, coaches:[], players:Array.from({length:12}, (_,i)=>({
         id:String(i+1), name:'Roster Player ' + (i+1), jersey:String(i), position:'G',
         age:25, height:'6 ft', weight:'185 lbs', experience:3, college:'Ohio', status:'Active', injuries:[]
       }))
     }));
     if (route === '/api/players/1234') return res.end(JSON.stringify({
-      recentPoints: [19, 25, 12, 31, 21].map((points,i) => ({points, date:'2026-12-0'+(i+1)+'T18:00Z', opponent:'BOS'})),
+      recentPoints: [19, 25, 12, 31, 21].map((points,i) => ({id:'123457',points, date:'2026-12-0'+(i+1)+'T18:00Z', opponent:'BOS'})),
+      nextGame:{id:'123456',name:'Spurs at Knicks',date:'2099-12-25T17:00Z'},
       history: [{ season:'2026-27', team:'NY', values:{ PTS:'21.6' } }]
     }));
     if (route === '/api/scoreboard') {
@@ -39,12 +59,20 @@ async function run() {
       const game = { id:'123456', date:'2026-12-25T17:00Z', venue:'Madison Square Garden',
         away:side('SA','Spurs',110), home:side('NY','Knicks',111),
         status:{ state:'in',period:5,clock:'1:23' } };
-      return res.end(JSON.stringify({games:[game, {...game,id:'123457',status:{state:'post',completed:true,detail:'Final'}}]}));
+      return res.end(JSON.stringify({games:[game, {...game,id:'123457',away:{...game.away,score:99},home:{...game.home,score:104},status:{state:'post',completed:true,detail:'Final'}}]}));
+    }
+    if (route === '/api/games/123457') {
+      const away = { abbreviation:'SA', displayName:'Spurs', score:99, lineScores:[25,25,25,24] };
+      const home = { abbreviation:'NY', displayName:'Knicks', score:104, lineScores:[26,26,26,26] };
+      return res.end(JSON.stringify({ game:{away,home}, plays:[], teamStats:[],
+        boxscore:[away,home].map(team => ({team, sections:[{labels:['PTS'], athletes:[
+          {id:'1234',name:team.displayName+' Guard',stats:['24']}
+        ]}]})) }));
     }
     if (route === '/api/games/123456') {
       return res.end(JSON.stringify({ matchup: {
         series:[{title:'Regular Season Series',summary:'New York leads 1–0',meetings:[
-          { date:'2026-11-12T20:00Z', teams:[{code:'SA',score:'99'},{code:'NY',score:'104'}] }
+          { id:'123457',date:'2026-11-12T20:00Z', teams:[{code:'SA',score:'99'},{code:'NY',score:'104'}] }
         ]}],
         teams:['SA','NY'].map((code,i) => ({ code, form:['W','L','W','W','L'],
           averages:['111.2','42.1','25.0'], scorer:i ? 'Test Guard' : 'Test Forward' }))
@@ -54,8 +82,8 @@ async function run() {
       const game = { id: '123456', date: '2026-12-25T17:00Z', status: { state: 'pre' },
         away: { abbreviation: 'SA', displayName:'San Antonio Spurs' }, home: { abbreviation: 'NY', displayName: 'New York Knicks' },
         venue: 'Madison Square Garden', venueLocation: 'New York, NY' };
-      return res.end(JSON.stringify({ days: ['2026-12-25','2027-02-21','2027-05-02'].map((date,i) =>
-        ({ date, count:1, games:[{ ...game, date:date+'T17:00Z', postseason:i===2 }] })), source: 'Fixture' }));
+      return res.end(JSON.stringify({ days: ['2026-12-25','2026-12-31','2027-01-01','2027-02-21','2027-05-02'].map(date =>
+        ({ date, count:1, games:[{ ...game, date:date+'T17:00Z', postseason:date==='2027-05-02' }] })), source: 'Fixture' }));
     }
     if (route === '/api/awards') {
       return res.end(JSON.stringify({ ladders: ['mvp', 'rookie', 'ppg'].map(id => ({
@@ -77,7 +105,7 @@ async function run() {
     }
     if (route === '/api/injuries') {
       return res.end(JSON.stringify({ teams: [
-        { displayName: 'Boston Celtics', abbreviation: 'BOS', injuries: [{ player: 'Player Green' }] },
+        { displayName: 'Boston Celtics', abbreviation: 'BOS', injuries: [{ player: 'Player Green', returnDate:'2026-12-26' }] },
         { displayName: 'Los Angeles Lakers', abbreviation: 'LAL', injuries: [{ player: 'Player Gold' }] }
       ] }));
     }
@@ -169,6 +197,7 @@ async function run() {
       assert.equal(await target.evaluate('getComputedStyle(document.querySelector(".conference-table th:last-child")).display'), 'table-cell');
       await target.evaluate(`document.querySelector('[data-view="injuriesView"]').click()`);
       await target.wait('document.querySelectorAll(".injury-team").length === 2');
+      assert.equal(await target.evaluate('document.querySelector(".return-date").textContent'), '2026-12-26');
       for (const term of ['gold', 'Lakers']) {
         await target.evaluate(`document.querySelector('#injurySearch').value = '${term}'; document.querySelector('#injurySearch').dispatchEvent(new Event('input'))`);
         assert.equal(await target.evaluate('document.querySelectorAll(".injury-team").length'), 1);
@@ -191,12 +220,25 @@ async function run() {
       assert.equal(await target.evaluate('document.querySelector("#futuresGrid time")'), null);
       assert.ok(await target.evaluate('document.querySelector(".race-mark").width >= 100'));
       await capture(target, 'awards-' + size);
+      await target.evaluate(`document.querySelector('[data-view="freeAgentsView"]').click()`);
+      await target.wait('Boolean(document.querySelector(".free-agent-player"))');
+      await target.evaluate('document.querySelector(".free-agent-player").click()');
+      await target.wait('document.querySelectorAll(".free-career table").length === 2');
+      assert.deepEqual(await target.evaluate('Array.from(document.querySelectorAll(".free-career .salary"), el => el.textContent)'), ['$2,296,274','—','$3,634,153']);
+      assert.ok(await target.evaluate('document.querySelector("#playerDialog").scrollWidth <= document.querySelector("#playerDialog").clientWidth'));
+      await capture(target, 'career-' + size);
+      await target.evaluate('document.querySelector("#closePlayerDialog").click()');
+      await target.evaluate('document.querySelector("#searchButton").click()');
+      await target.wait('document.activeElement.id === "globalSearchInput"');
+      assert.equal(await target.evaluate('getComputedStyle(document.querySelector("#searchButton"), "::after").height'), '2px');
+      await target.evaluate('document.querySelector("#closeSearch").click()');
       await target.evaluate(`document.querySelector('[data-view="scheduleView"]').click()`);
       await target.wait('document.querySelector(".schedule-game .watch-guide summary")');
       assert.match(await target.evaluate('document.querySelector(".schedule-context").textContent'), /Madison Square Garden.*Home team · New York Knicks/);
       await target.evaluate('document.querySelector(".watch-guide summary").click()');
       assert.equal(await target.evaluate('document.querySelectorAll(".watch-guide[open] a").length'), 3);
       assert.equal(await target.evaluate('document.querySelectorAll("#scheduleHub .holiday,#scheduleHub .phoenix,#scheduleHub .postseason").length'), 3);
+      assert.deepEqual(await target.evaluate('Array.from(document.querySelectorAll("#scheduleHub .new-year"), el => el.textContent)'), ['New Year’s Eve', 'New Year’s Day']);
       assert.ok(await target.evaluate('document.documentElement.scrollWidth <= innerWidth'));
       await capture(target, 'schedule-' + size);
       await target.evaluate('document.querySelector(".schedule-game time").click()');
@@ -208,22 +250,60 @@ async function run() {
       await capture(target, 'matchup-' + size);
       await target.evaluate('document.querySelector("#matchupDialog .dialog-close").click()');
       assert.ok(await target.evaluate('document.activeElement.matches(".schedule-matchup")'));
+      await target.evaluate('document.querySelectorAll(".schedule-matchup")[1].click()');
+      await target.wait('Boolean(document.querySelector("#matchupDialog .new-year"))');
+      await target.evaluate('document.querySelector("#matchupDialog .dialog-close").click()');
       await target.navigate(`${base}/#player/1234/Test%20Player`);
       await target.wait('document.querySelectorAll(".recent-points i").length === 5');
       await target.evaluate('document.querySelector(".personal-actions button").click()');
       assert.match(await target.evaluate('document.querySelector("#personalPlayers").innerText'), /Favorite players/);
       await capture(target, 'player-' + size);
-      await target.evaluate('document.querySelector("#closePlayerDialog").click()');
+      await target.evaluate('document.querySelector("[data-next-game]").click()');
+      await target.wait('document.querySelector("#matchupDialog").open');
+      await target.evaluate('document.querySelector("#matchupDialog .dialog-close").click()');
       await target.wait('Boolean(document.querySelector(".home-game .on-air"))');
       assert.match(await target.evaluate('document.querySelector(".home-game").textContent'), /OT · 1:23/);
       assert.equal(await target.evaluate('document.querySelectorAll(".home-game .won").length'), 1);
       await capture(target, 'home-' + size);
       await target.evaluate('document.querySelector(".home-game").click()');
       await target.wait('Boolean(document.querySelector("#matchupDialog[open] .meeting"))');
-      await target.evaluate('document.querySelector("#matchupDialog .dialog-close").click()');
+      await target.evaluate('document.querySelector("#matchupDialog .meeting").click()');
+      await target.wait('document.activeElement.id === "gameCenter" && Boolean(document.querySelector(".recap"))');
+      await target.evaluate('document.querySelector("[data-summary-tab=box]").click()');
+      assert.equal(await target.evaluate('document.querySelectorAll(".box-table").length'), 2);
+      assert.ok(await target.evaluate('document.querySelector("#leaders").offsetHeight < 500'));
+      await target.evaluate('document.querySelectorAll(".score-card")[1].click()');
+      await target.wait('document.activeElement.id === "gameCenter" && Boolean(document.querySelector(".recap"))');
+      for (const offset of [-7,1]) {
+        await target.evaluate(`document.querySelector('[data-game-days="${offset}"]').click()`);
+        await target.wait('Boolean(document.querySelector("#scheduleView.active-view .schedule-game"))');
+        assert.ok(await target.evaluate(`(() => {
+          const date = new Date(); date.setDate(date.getDate() + ${offset});
+          return document.querySelector('#scheduleStart').value === dateValue(date);
+        })()`));
+        await target.evaluate(`document.querySelector('#scheduleView [data-game-days="0"]').click()`);
+        await target.wait('Boolean(document.querySelector("#scores.active-view .score-card"))');
+      }
+      await target.evaluate('document.querySelector(".brand-logo-link").click()');
+      await target.wait('Boolean(document.querySelector("#homeView.active-view .won"))');
+      await target.evaluate('document.querySelector(".home-game .won").click()');
+      await target.wait('document.activeElement.id === "gameCenter" && Boolean(document.querySelector(".recap"))');
       await target.evaluate(`document.querySelector('[data-view="teamsView"]').click()`);
       await target.wait('Boolean(document.querySelector("#teamHero img.team-hero-mark"))');
       assert.ok(await target.evaluate('document.querySelector("#teamHero img.team-hero-mark").src.endsWith("/cle.png")'));
+      await target.wait('Boolean(document.querySelector("#contractTeam"))');
+      await target.evaluate(`document.querySelector('[data-payroll-team="CHI"]').click()`);
+      await target.wait('document.querySelector("#contractContent").textContent.includes("CHI Player")');
+      await target.evaluate(`document.querySelector('[data-view="standings"]').click();
+        document.querySelector('[data-standing-team="west0"]').click()`);
+      await target.wait('document.querySelector("#teamHero").textContent.includes("San Antonio Spurs")');
+      assert.equal(await target.evaluate('document.querySelector("#contractTeam").value'), 'SAS');
+      await target.wait('document.querySelector("#contractContent").textContent.includes("SAS Player")');
+      assert.match(await target.evaluate('document.querySelector("#contractContent h3").textContent'), /SAS salary commitments/);
+      await target.evaluate(`document.querySelector('[data-payroll-team="CHI"]').click();
+        document.querySelector('[data-payroll-team="SAS"]').click()`);
+      assert.equal(await target.evaluate('document.querySelector("#teamPicker").value'), 'west0');
+      await target.wait('document.querySelector("#contractContent").textContent.includes("SAS Player")');
       await target.navigate(`${base}/?demo=1#fantasy`);
       await target.wait('document.querySelector("#impactBoard")?.textContent.includes("Alex Morgan")');
       assert.equal(await target.evaluate('document.querySelector("#impactDemo").hidden'), false);

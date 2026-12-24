@@ -1,6 +1,19 @@
 const assert = require('node:assert/strict');
 const espn = require('../lib/espn');
 const finance = require('../lib/finance');
+const {referenceHistory,contractTerms} = require('../lib/free-agent-history');
+const historyRows = referenceHistory(`
+  <table id="per_game_stats"><tbody>${['BOS','OKC'].map(team => `<tr><th data-stat="year_id">2010-11</th>
+    <td data-stat="team_name_abbr">${team}</td><td data-stat="comp_name_abbr">NBA</td>
+    <td data-stat="games">20</td><td data-stat="pts_per_g">12.5</td></tr>`).join('')}</tbody></table>
+  <table id="all_salaries"><tbody><tr><td data-stat="season">2010-11</td>
+    <td data-stat="team_name"><a href="/teams/OKC/2011.html">Thunder</a></td>
+    <td data-stat="salary">$123,000</td></tr></tbody></table>`);
+assert.deepEqual(historyRows.map(row => row.salary), [undefined,'$123,000']);
+assert.equal(historyRows[0].values.PTS, '12.5');
+const signing = 'BORN: </span>Aug 28, 1986<div class="sw_playerContract__description">Jeff Green signed a 1 year, $3,634,153 contract with the Houston Rockets on Jul 9, 2025.</div>';
+assert.equal(contractTerms(signing,'Jeff Green','1986-08-28')[0].total,'$3,634,153');
+assert.equal(contractTerms(signing,'Jeff Green','1980-08-28').length,0);
 
 async function checkChristmasSchedule() {
   const originalFetch = global.fetch;

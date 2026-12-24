@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const espn = require('./lib/espn');
 const finance = require('./lib/finance');
+const { freeAgentHistory } = require('./lib/free-agent-history');
 const { loadAwards } = require('./lib/awards');
 const sharedStore = require('./lib/fantasy-store').createStore();
 const fantasy = require('./lib/fantasy').createFantasy({ store: sharedStore, provider: espn });
@@ -294,6 +295,13 @@ async function routeRequest(req, res) {
   if (urlPath === '/api/finance/payrolls') {
     try { return json(res, 200, await finance.payrolls()); }
     catch (error) { return json(res, 502, { error: 'Payroll source unavailable', detail: error.message }); }
+  }
+  const career = urlPath.match(/^\/api\/free-agents\/(\d{1,10})\/history$/);
+  if (career) {
+    const name = (requestUrl.searchParams.get('name') || '').trim();
+    if (!name || name.length > 100 || !/\p{L}/u.test(name)) return json(res,400,{error:'Invalid player name'});
+    try { return json(res,200,await freeAgentHistory(career[1],name)); }
+    catch { return json(res,502,{error:'Season history unavailable'}); }
   }
   if (urlPath === '/api/free-agents') {
     try { return json(res, 200, await finance.freeAgents()); }

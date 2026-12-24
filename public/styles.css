@@ -548,7 +548,8 @@ main {
 }
 
 .panel { padding: 22px; }
-.side-stack { display: grid; gap: 16px; }
+.side-stack { display: grid; gap: 16px; align-content: start; }
+#gameCenter { scroll-margin-top: 100px; }
 
 .panel-title {
   display: flex;
