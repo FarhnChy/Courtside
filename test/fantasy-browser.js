@@ -57,7 +57,7 @@ async function run() {
     }));
     if (route === '/api/scoreboard') {
       const side = (abbreviation, name, score) => ({ abbreviation, name, score, displayName:name, record:'15-10' });
-      const game = { id:'123456', date:'2026-12-25T17:00Z', venue:'Madison Square Garden',
+      const game = { id:'123456', date:'2026-12-25T17:00Z', venue:'Madison Square Garden', venueLocation:'New York, NY',
         away:side('SA','Spurs',110), home:side('NY','Knicks',111),
         status:{ state:'in',period:5,clock:'1:23' } };
       return res.end(JSON.stringify({games:[game, {...game,id:'123457',away:{...game.away,score:99},home:{...game.home,score:104},status:{state:'post',completed:true,detail:'Final'}}]}));
@@ -275,6 +275,14 @@ async function run() {
       assert.ok(await target.evaluate('document.querySelector("#leaders").offsetHeight < 500'));
       await target.evaluate('document.querySelectorAll(".score-card")[1].click()');
       await target.wait('document.activeElement.id === "gameCenter" && Boolean(document.querySelector(".recap"))');
+      assert.match(await target.evaluate('document.querySelector("#gameCenter .game-context").textContent'), /Madison Square Garden · New York, NY/);
+      await target.evaluate(`scoreInjuryReport = [{ abbreviation:selected.home, injuries:[
+        {player:'Test Guard', status:'Out', headshot:'/courtside-mark.svg'},
+        {player:'Test Forward', status:'Out', headshot:'data:image/png,invalid'}
+      ]}]; renderScoreInjuries(); document.querySelector('#injuries').scrollIntoView()`);
+      assert.equal(await target.evaluate('document.querySelectorAll("#injuries section:first-of-type li").length'), 0);
+      await target.wait('document.querySelector("#injuries .injury-avatar img")?.naturalWidth > 0 && document.querySelectorAll("#injuries .injury-avatar img").length === 1');
+      assert.equal(await target.evaluate('document.querySelector("#injuries li:last-child .injury-avatar").textContent'), 'TF');
       for (const offset of [-7,1]) {
         await target.evaluate(`document.querySelector('[data-game-days="${offset}"]').click()`);
         await target.wait('Boolean(document.querySelector("#scheduleView.active-view .schedule-game"))');
@@ -359,6 +367,10 @@ async function run() {
     await owner.evaluate('document.querySelector("#closeRecovery").click()');
     await friend.navigate(`${base}/fantasy.html#join=${id}`);
     await friend.wait(`document.querySelector('#joinLeague [name=code]')?.value === '${id}'`);
+    await friend.evaluate(`document.querySelector('#joinLeague [name=teamName]').value = 'Home Team'; document.querySelector('#joinLeague').requestSubmit()`);
+    await friend.wait('document.querySelector("#fantasyNotice").textContent.includes("already taken")');
+    assert.equal(await friend.evaluate('document.querySelectorAll("#savedLeagues [data-open]").length'), 0);
+    assert.equal(await friend.evaluate('JSON.parse(localStorage.getItem("courtsideFantasyTeams")).length'), 0);
     await friend.evaluate(`document.querySelector('#joinLeague [name=teamName]').value = 'Away Team'; document.querySelector('#joinLeague').requestSubmit()`);
     await friend.wait('document.querySelector("#recoveryDialog").open'); await friend.evaluate('document.querySelector("#closeRecovery").click()');
     await owner.wait('document.querySelector("#startDraft") && !document.querySelector("#startDraft").disabled');

@@ -10,14 +10,34 @@
   function newKey() { return btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replaceAll('+', '-').replaceAll('/', '_'); }
   function remember(data, token) {
     saved = saved.filter(item => item.id !== data.id); saved.push({ id: data.id, key: token, name: data.name });
+    persistTeams();
+  }
+  function persistTeams() {
     try { localStorage.setItem('courtsideFantasyTeams', JSON.stringify(saved)); }
     catch (_) { notice('This browser cannot save your team key. Open “My recovery key” and save it before leaving.'); }
   }
   async function request(path, { token = key, body } = {}) {
     const response = await fetch(`/api/fantasy/${path}`, { method: body === undefined ? 'GET' : 'POST', cache: 'no-store', headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) }, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
     const result = await response.json();
-    if (!response.ok) throw new Error(result.error || 'Fantasy request failed.');
+    if (!response.ok) throw Object.assign(new Error(result.error || 'Fantasy request failed.'), { status: response.status });
     return result;
+  }
+  async function submitTeam(id, name, path, body) {
+    const existing = saved.find(item => item.id === id);
+    const token = existing?.key || newKey();
+    // Keep the key if the server might have saved the team before the connection failed.
+    if (!existing) { remember({ id, name }, token); savedList(); }
+    try {
+      const result = await request(path, { token, body });
+      enter(result, token, !existing);
+    } catch (error) {
+      if (!existing && [400, 404, 409, 422, 429].includes(error.status)) {
+        saved = saved.filter(item => item.id !== id || item.key !== token);
+        persistTeams();
+        savedList();
+      }
+      throw error;
+    }
   }
   async function perform(fn) {
     if (busy) return;
@@ -150,15 +170,13 @@
     event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget));
     for (const field of ['capacity', 'rosterSize', 'starters', 'weeks', 'draftSeconds', 'waiverHours', 'irSlots', 'playoffTeams']) data[field] = Number(data[field]);
     perform(async () => {
-      const token = newKey(); data.id = [...crypto.getRandomValues(new Uint8Array(9))].map(value => value.toString(16).padStart(2, '0')).join('');
-      // Save credentials before a write: a lost response must not orphan a team.
-      remember({ id: data.id, name: data.name }, token); savedList();
-      const result = await request('leagues', { token, body: data }); enter(result, token, true);
+      data.id = [...crypto.getRandomValues(new Uint8Array(9))].map(value => value.toString(16).padStart(2, '0')).join('');
+      await submitTeam(data.id, data.name, 'leagues', data);
     });
   };
   $('#joinLeague').onsubmit = event => {
     event.preventDefault(); const data = Object.fromEntries(new FormData(event.currentTarget)); const id = data.code.trim().toLowerCase();
-    perform(async () => { const existing = saved.find(item => item.id === id); const token = existing?.key || newKey(); remember({ id, name: existing?.name || data.teamName }, token); savedList(); const result = await request(`leagues/${id}/join`, { token, body: { teamName: data.teamName } }); enter(result, token, !existing); });
+    perform(() => submitTeam(id, data.teamName, `leagues/${id}/join`, { teamName: data.teamName }));
   };
   $('#recoverTeam').onsubmit = event => {
     event.preventDefault(); const value = new FormData(event.currentTarget).get('recovery').trim();

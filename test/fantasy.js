@@ -7,6 +7,35 @@ const { createStore } = require('../lib/fantasy-store');
 const { createFantasy, secret, scoreRows, dateKey, pairings } = require('../lib/fantasy');
 const { createFantasyHandler } = require('../lib/fantasy-api');
 
+async function testFullLeague(options, env) {
+  const players = Array.from({ length: 110 }, (_, i) => ({
+    id: String(i + 1), name: 'Player ' + i, position: 'G', team: 'BOS'
+  }));
+  const config = { ...options, catalogLoader: async () => players };
+  const fantasy = createFantasy(config);
+  const keys = Array.from({ length: 10 }, () => secret());
+  const host = await fantasy.create({ name: 'Full league', teamName: 'Host', capacity: 10, rosterSize: 10 }, keys[0]);
+  const guests = await Promise.all(keys.slice(1).map((key, i) =>
+    fantasy.join(host.id, { teamName: 'Guest ' + i }, key)));
+  const managers = new Map([host, ...guests].map((view, i) => [view.me, keys[i]]));
+  assert.equal(managers.size, 10);
+  let view = await fantasy.action(host.id, keys[0], { action: 'start' });
+  for (let i = 0; i < 100; i++) {
+    const key = managers.get(view.nextTeam);
+    const pick = { action: 'pick', pickNumber: i, playerId: players[i].id };
+    view = await fantasy.action(host.id, key, pick);
+  }
+  assert.equal(view.status, 'active');
+  assert.equal(new Set(view.picks.map(p => p.playerId)).size, 100);
+  const restarted = createFantasy({ ...config, store: createStore(env) });
+  for (const [teamId, key] of managers) {
+    const recovered = await restarted.get(host.id, key);
+    assert.equal(recovered.me, teamId);
+    assert.deepEqual(recovered.picks, view.picks);
+    assert.equal(recovered.teams.find(team => team.id === teamId).roster.length, 10);
+  }
+}
+
 async function run() {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'courtside-fantasy-test-'));
   const env = { FANTASY_DATA_DIR: directory };
@@ -49,6 +78,7 @@ async function run() {
       assert.ok(conflicts > 0, 'a conflicting hosted write must retry');
     } finally { global.fetch = originalFetch; }
     await assert.rejects(fantasy.create({ name: 'x', teamName: 'Alpha' }, alphaKey), /2–40/);
+    await testFullLeague(options, env);
     await assert.rejects(fantasy.create({ name: 'Friends', teamName: 'Alpha', rosterSize: 2, starters: 3 }, alphaKey), /cannot exceed/);
     let league = await fantasy.create({ name: 'Friends', teamName: 'Alpha', capacity: 2, rosterSize: 2, starters: 1, weeks: 2 }, alphaKey);
     const id = league.id;

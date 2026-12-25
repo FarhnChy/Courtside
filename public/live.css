@@ -223,7 +223,10 @@
 .score-injury-team p, .score-injury-team li { font-size: 14px; }
 .score-injury-team p { color: var(--muted); margin: 6px 0; }
 .score-injury-team ul { list-style: none; padding: 0; margin: 8px 0; }
-.score-injury-team li { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.score-injury-team li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 4px 0; overflow-wrap: anywhere; }
+.injury-avatar { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; background: var(--line); font-size: 11px; font-weight: 700; }
+.injury-avatar:has(img) { color: transparent; }
+.injury-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .score-injury-team li strong { color: var(--muted); text-align: right; }
 .schedule-watch-link { color: var(--blue); font-size: 14px; font-weight: 700; }
 .coach-card { display: flex; justify-content: flex-end; align-items: center; gap: 9px; margin-top: 5px; }

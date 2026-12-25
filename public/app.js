@@ -260,19 +260,30 @@ const shots=[['made',18,48],['miss',28,20],['made',37,67],['miss',48,87],['made'
 const plays=[['6:42','J. Brunson','Driving layup made · 2 PTS'],['7:03','J. Tatum','25-foot three missed'],['7:18','K. Porziņģis','Defensive rebound'],['7:31','M. Bridges','Personal foul · 3rd'],['7:46','J. Brown','Pullup jumper made · 2 PTS']];
 function renderGame(){const g=selected,a=teams[g.away],h=teams[g.home];document.querySelector('#gameCenter').innerHTML=`<div class="panel-title"><h2>Game center</h2><span class="pill">${g.detail}</span></div><div class="game-scoreboard"><div class="big-team">${logo(g.away,'team-logo big-logo')}<div><strong>${a.name}</strong><div class="record">${g.records[0]}</div></div></div><div><div class="score-main">${g.as??'—'}<small>–</small>${g.hs??'—'}</div><div class="status-live">${g.status==='LIVE'?'● LIVE · '+g.detail:g.detail}</div></div><div class="big-team">${logo(g.home,'team-logo big-logo')}<div><strong>${h.name}</strong><div class="record">${g.records[1]}</div></div></div></div><div class="prob"><div class="prob-labels"><span>${g.away} ${g.prob[0]}%</span><span>LIVE WIN PROBABILITY</span><span>${g.home} ${g.prob[1]}%</span></div><div class="prob-bar"><span style="width:${g.prob[0]}%"></span><span style="width:${g.prob[1]}%"></span></div></div><div class="tabs"><button class="active">Shot chart</button><button>Team stats</button><button>Box score</button><button>Play-by-play</button></div><div class="court-wrap"><div class="court"><span class="hoop"></span>${shots.map(s=>`<span class="shot ${s[0]}" style="left:${s[1]}%;top:${s[2]}%">${s[0]==='made'?'○':'×'}</span>`).join('')}</div><div class="play-list">${plays.map(p=>`<div class="play"><time>${p[0]}</time><div><strong>${p[1]}</strong>${p[2]}</div></div>`).join('')}</div></div>`}
 let scoreInjuryReport = null;
+function scoreInjuryRow(item) {
+  const name = item.player || 'Unknown player';
+  const initials = name.trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+  const photo = item.headshot || (/^\d+$/.test(item.athleteId || '')
+    ? `https://a.espncdn.com/i/headshots/nba/players/full/${item.athleteId}.png` : '');
+  return `<li><span class="injury-avatar" aria-hidden="true">${escapeHtml(initials)}${photo ? `<img src="${escapeHtml(photo)}" alt="" loading="lazy">` : ''}</span><span>${escapeHtml(name)}</span><strong>${escapeHtml(item.status)}</strong></li>`;
+}
 function renderScoreInjuries() {
   const root = document.querySelector('#injuries');
   const gameTeams = selected ? [selected.away, selected.home] : [];
   const sections = gameTeams.map(code => {
     const team = teams[code];
-    const report = scoreInjuryReport?.find(entry => entry.abbreviation === code || String(entry.id) === String(team.id));
+    const report = scoreInjuryReport?.find(entry => entry.abbreviation === code ||
+      (entry.id != null && team.id != null && String(entry.id) === String(team.id)));
     const injuries = report?.injuries || [];
     const summary = injuries.length
-      ? `<ul>${injuries.slice(0, 3).map(item => `<li><span>${escapeHtml(item.player)}</span><strong>${escapeHtml(item.status)}</strong></li>`).join('')}</ul>`
+      ? `<ul>${injuries.slice(0, 3).map(scoreInjuryRow).join('')}</ul>`
       : `<p>${scoreInjuryReport ? 'No players listed.' : 'Report unavailable.'}</p>`;
     return `<section class="score-injury-team"><h3>${escapeHtml(team.city)} ${escapeHtml(team.name)}</h3>${summary}<button type="button" class="team-summary-link" data-score-injuries="${escapeHtml(code)}">View injury report <span aria-hidden="true">→</span></button></section>`;
   }).join('');
   root.innerHTML = `<div class="panel-title"><h2>Current injuries</h2></div>${sections || '<p class="empty-state compact-empty">Select a game to see its teams.</p>'}`;
+  root.querySelectorAll('.injury-avatar img').forEach(image => {
+    image.onerror = () => image.remove();
+  });
   root.querySelectorAll('[data-score-injuries]').forEach(button => {
     button.onclick = () => openTeamInjuries({ abbreviation: button.dataset.scoreInjuries });
   });
@@ -663,7 +674,7 @@ function summaryTabs(summary, active = 'box') {
   const awayWon = finalGame && Number(game.as) > Number(game.hs);
   const homeWon = finalGame && Number(game.hs) > Number(game.as);
   const lineScore = lineTeams.length===2 ? `<div class="table-scroll"><table class="line-score"><caption class="sr-only">Quarter by quarter scoring</caption><thead><tr><th>Team</th>${Array.from({length:periods},(_,i)=>`<th>${i<4?i+1:`OT${i-3}`}</th>`).join('')}<th>T</th></tr></thead><tbody>${lineTeams.map((team,index)=>`<tr><td>${escapeHtml(team.abbreviation)}</td>${Array.from({length:periods},(_,i)=>`<td>${team.lineScores?.[i]?.value??'—'}</td>`).join('')}<td><strong class="${index===0&&awayWon||index===1&&homeWon?'winning-score':''}">${game.status === 'UPCOMING' ? '&mdash;' : escapeHtml(team.score ?? '—')}</strong></td></tr>`).join('')}</tbody></table></div>`:'';
-  const context = [game.raw?.venue,...(game.raw?.broadcasts||[])].filter(Boolean).join(' · ');
+  const context = [game.raw?.venue, game.raw?.venueLocation, ...(game.raw?.broadcasts||[])].filter(Boolean).join(' · ');
   document.querySelector('#gameCenter').innerHTML = `<div class="panel-title"><div><h2>${escapeHtml(game.away)} at ${escapeHtml(game.home)}</h2>${context?`<p class="game-context">${escapeHtml(context)}</p>`:''}</div><span class="pill">${escapeHtml(game.detail)}</span></div><div class="game-scoreboard compact"><button class="big-team summary-team-link" data-summary-team="${escapeHtml(teams[game.away]?.id||'')}">${logo(game.away,'team-logo big-logo')}<strong>${escapeHtml(teams[game.away].name)}</strong></button><div class="score-main"><span class="${awayWon?'winning-score':''}">${game.status === 'UPCOMING' ? '&mdash;' : escapeHtml(game.as ?? '—')}</span><small>–</small><span class="${homeWon?'winning-score':''}">${game.status === 'UPCOMING' ? '&mdash;' : escapeHtml(game.hs ?? '—')}</span></div><button class="big-team summary-team-link" data-summary-team="${escapeHtml(teams[game.home]?.id||'')}">${logo(game.home,'team-logo big-logo')}<strong>${escapeHtml(teams[game.home].name)}</strong></button></div>${game.status === 'UPCOMING' ? '<p class="muted" role="status">Waiting for game to start</p>' : ''}${lineScore}<div class="tabs">${finalGame?button('recap','Game recap'):''}${button('box','Box score')}${button('stats','Team stats')}${button('plays','Play-by-play')}</div><div class="summary-content">${content}</div>`;
   const gameTabs = [...document.querySelectorAll('[data-summary-tab]')];
   const selectTab = (button, animate) => {

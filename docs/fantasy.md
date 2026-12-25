@@ -52,6 +52,13 @@ Private keys travel only in authorization headers, not invite URLs. Inputs are v
 
 ## Validation
 
+### Phase 1 handoff (2026-12-24)
+
+- Ten simulated managers joined a temporary local league and drafted 100 distinct players. Reopening storage restored each manager's team and all picks. Browser checks covered duplicate-name rejection, retry and recovery in a separate session.
+- `submitTeam` in `public/fantasy.js` saves the key before sending a request. A rejected submission can discard its new entry. A lost response leaves the write uncertain, so the key must survive.
+- The public fantasy configuration reported unconfigured storage. Hosted persistence and unattended refreshes remain unverified. Follow [background setup](background-updates.md) with separate preview storage before testing shared leagues. Recovery still requires a saved key.
+- Save interview review and answers for the end of Phase 4.
+
 `npm test` includes fantasy tests covering separate-manager access, duplicate/concurrent picks, snake order, immutable daily lineups, ownership, weighted scoring, failed feeds, corrections, standings, persistence across restarts, request validation, and private response caching rules. Tests use deterministic NBA fixtures and isolated temporary league data; they do not modify real leagues.
 
 `test/fantasy-advanced.js` additionally covers persisted deadlines, private queues and claims, waiver priority, IR eligibility, concurrent trade acceptance, locked playoff results, old-league discovery, job authentication, and feed failure retention.

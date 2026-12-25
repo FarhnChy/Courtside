@@ -10,7 +10,7 @@ The code is ready for hosted updates, but storage and scheduling must be configu
 4. Push the code to the default branch and redeploy Vercel so the environment changes apply. Keep Fluid Compute enabled; the API function permits up to 300 seconds. Confirm `/api/fantasy/config` reports `available: true` and `storage: "hosted"`.
 5. In GitHub → Actions → **Background refresh**, run the workflow manually. Confirm it says **Courtside background refresh completed**, not **skipped**. Then create a test league in two separate browsers and verify shared drafting and roster changes.
 
-The workflow runs approximately every five minutes, even with no visitors. It skips safely when configuration is absent. No deployment or secret configuration is performed by the code itself.
+The workflow is scheduled every five minutes, even with no visitors. Missing configuration fails the job. If another refresh is running, the log reports a skip. A completed run reports updated and registered league counts. No deployment or secret configuration is performed by the code itself.
 
 Vercel Hobby's native cron jobs are limited to once daily, so this repository uses GitHub Actions for the frequent calls. GitHub schedules can be delayed or dropped under load, and scheduled workflows in public repositories are disabled after 60 days without repository activity. This is not a precise real-time scheduler. While a league is open, browser polling advances overdue picks about every five seconds. With everyone away, stored deadlines are processed at the next job; multiple overdue picks can complete together. For reliable second-level draft timing without viewers, use an always-running server or a dedicated scheduler.
 

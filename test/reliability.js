@@ -9,6 +9,14 @@ const { requestHandler } = require('../server');
 const { createFantasy, secret } = require('../lib/fantasy');
 
 async function run() {
+  const { refresh } = require('../scripts/refresh-background');
+  const env = { COURTSIDE_BASE_URL: 'https://test.example', CRON_SECRET: 'fixture' };
+  const reply = data => async () => Response.json(data);
+  await assert.rejects(refresh({}), /Configure/);
+  await assert.rejects(refresh(env, reply({})), /incomplete/);
+  await assert.rejects(refresh(env, async () => new Response('', { status: 502 })), /502/);
+  assert.match(await refresh(env, reply({ skipped: true })), /skipped/);
+  assert.match(await refresh(env, reply({ updated: 2, registered: 3, errors: [] })), /Updated 2 of 3/);
   const rows = Array.from({ length: 7 }, (_, i) => ({
     id: String(i), games: 1, name: 'Player ' + i, stats: { ppg: i, bpg: 6 - i, apg: null }
   }));
