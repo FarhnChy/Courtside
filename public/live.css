@@ -218,6 +218,12 @@
 .leader-filters button[aria-pressed=true] { border-color: var(--blue); background: var(--surface2); color: var(--text); }
 .play-list .play { font-size: 14px; }
 .score-injury-team { padding: 12px 16px; }
+.game-lineups { border-block: 1px solid var(--line); margin-bottom: 16px; font-size: 14px; }
+.game-lineups summary { cursor: pointer; padding: 12px 0; font-weight: 700; }
+.game-lineups > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px; }
+.game-lineups h4 { margin: 0; }
+.game-lineups p { margin: 6px 0 12px; line-height: 1.5; }
+.game-lineups strong { display: block; color: var(--muted); font-size: 12px; }
 .score-injury-team + .score-injury-team { border-top: 1px solid var(--line); }
 .score-injury-team h3 { margin: 0 0 7px; font-size: 15px; }
 .score-injury-team p, .score-injury-team li { font-size: 14px; }

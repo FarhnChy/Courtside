@@ -280,7 +280,8 @@ function renderScoreInjuries() {
       : `<p>${scoreInjuryReport ? 'No players listed.' : 'Report unavailable.'}</p>`;
     return `<section class="score-injury-team"><h3>${escapeHtml(team.city)} ${escapeHtml(team.name)}</h3>${summary}<button type="button" class="team-summary-link" data-score-injuries="${escapeHtml(code)}">View injury report <span aria-hidden="true">→</span></button></section>`;
   }).join('');
-  root.innerHTML = `<div class="panel-title"><h2>Current injuries</h2></div>${sections || '<p class="empty-state compact-empty">Select a game to see its teams.</p>'}`;
+  const note = selected?.status === 'FINAL' ? '<p class="empty-state compact-empty">These are current reports. Game-day participation appears in the recap when available.</p>' : '';
+  root.innerHTML = `<div class="panel-title"><h2>Current injuries</h2></div>${note}${sections || '<p class="empty-state compact-empty">Select a game to see its teams.</p>'}`;
   root.querySelectorAll('.injury-avatar img').forEach(image => {
     image.onerror = () => image.remove();
   });
@@ -620,6 +621,8 @@ function selectScoreDate(value) {
 const statusLabel = status => status.state === 'in' && status.period ? `${periodName(status.period)} · ${status.clock}` : status.detail;
 
 function installLiveGames(payload) {
+  const restoreId = live.restoreId;
+  delete live.restoreId;
   document.querySelector('#scoreRibbon').innerHTML = '';
   const previousScores = new Map(games.map(game => [String(game.id), game]));
   if (!payload.games.length) {
@@ -637,8 +640,8 @@ function installLiveGames(payload) {
   });
   const previousId = selected?.id;
   games.splice(0, games.length, ...normalized);
-  selected = games.find(game => String(game.id) === String(previousId)) || games[0];
-  renderCards(); enhanceScoreCards(); loadGame(selected.id, true);
+  selected = games.find(game => String(game.id) === String(restoreId ?? previousId)) || games[0];
+  renderCards(); enhanceScoreCards(); loadGame(selected.id, String(previousId) === String(selected.id));
   document.querySelectorAll('.score-card').forEach(card => {
     const old = previousScores.get(String(card.dataset.id));
     const next = games.find(game => String(game.id) === String(card.dataset.id));
@@ -759,6 +762,9 @@ async function loadGame(id, quiet = false) {
   const request = ++gameRequest;
   renderScoreInjuries();
   if (live.source !== 'live') return renderGame();
+  try {
+    sessionStorage.setItem('courtsideScore', JSON.stringify({ today: dateValue(new Date()), date: dateValue(live.date), id }));
+  } catch (_) { /* Browsing still works with storage disabled. */ }
   const root = document.querySelector('#gameCenter');
   root.setAttribute('aria-busy','true');
   if (!quiet) {
@@ -773,7 +779,9 @@ async function loadGame(id, quiet = false) {
     if (!summary) { const response = await fetch(`/api/games/${id}`); if (!response.ok) throw new Error('Summary unavailable'); summary = await response.json(); live.summaries.set(id, { data: summary, time: Date.now() }); }
     if(request !== gameRequest || String(selected?.id) !== String(id))return;
     const activeTab = root.querySelector('[data-summary-tab].active')?.dataset.summaryTab || (selectedGame?.status === 'FINAL' ? 'recap' : 'box');
+    const keepLineups = quiet && root.querySelector('.game-lineups')?.open;
     summaryTabs(summary, activeTab);
+    if (keepLineups) root.querySelector('.game-lineups')?.setAttribute('open', '');
   } catch (error) { if(request !== gameRequest || String(selected?.id) !== String(id))return; if (!quiet || !root.querySelector('.summary-content')) root.innerHTML = '<div class="empty-state">Game details are not available yet.</div>'; }
   finally { if(request === gameRequest)root.setAttribute('aria-busy','false'); }
 }
@@ -888,7 +896,18 @@ document.querySelector('#liveHome').onclick = () => {
   activateView('scores');
   return selectScoreDate(dateValue(new Date()));
 };
-loadScoreboard();
+function restoreScoreboard() {
+  try {
+    const last = JSON.parse(sessionStorage.getItem('courtsideScore'));
+    if (last?.today === dateValue(new Date()) && /^\d{4}-\d{2}-\d{2}$/.test(last.date) &&
+        dateValue(new Date(last.date + 'T12:00:00')) === last.date && /^\d+$/.test(last.id)) {
+      live.restoreId = last.id;
+      return selectScoreDate(last.date);
+    }
+  } catch (_) { /* Start on today's games if session storage is unavailable. */ }
+  return loadScoreboard();
+}
+restoreScoreboard();
 live.timer = setInterval(() => {
   if (!document.hidden && document.querySelector('#homeView').classList.contains('active-view')) loadHomeSummary();
   else loadScoreboard(true);
@@ -1777,5 +1796,16 @@ document.body.addEventListener('click',event=>{const view=event.target.closest('
 
 function renderRecap(summary) {
   const keyPlays = (summary.plays || []).filter(play => play.scoring && play.period >= 4).slice(0,5);
-  return `<section class="recap"><h3>Late scoring plays</h3>${renderPlayByPlay(keyPlays)}</section>`;
+  const teamsPlayed = (summary.boxscore || []).map(group => {
+    const players = (group.sections || []).flatMap(section => section.athletes || []);
+    const starters = players.filter(player => player.starter && !player.didNotPlay);
+    const absent = players.filter(player => player.didNotPlay);
+    if (!starters.length && !absent.length) return '';
+    const names = rows => [...new Set(rows.map(row => row.name))].map(escapeHtml).join(', ');
+    return `<section><h4>${escapeHtml(group.team.displayName || group.team.abbreviation)}</h4>
+      ${starters.length ? `<p><strong>Starters</strong> ${names(starters)}</p>` : ''}
+      ${absent.length ? `<p><strong>Did not play</strong> ${names(absent)}</p>` : ''}</section>`;
+  }).join('');
+  const lineup = teamsPlayed ? `<details class="game-lineups"><summary>Starting lineups &amp; DNPs</summary><div>${teamsPlayed}</div></details>` : '';
+  return `<section class="recap">${lineup}<h3>Late scoring plays</h3>${renderPlayByPlay(keyPlays)}</section>`;
 }

@@ -67,7 +67,8 @@ async function run() {
       const home = { abbreviation:'NY', displayName:'Knicks', score:104, lineScores:[26,26,26,26] };
       return res.end(JSON.stringify({ game:{away,home}, plays:[], teamStats:[],
         boxscore:[away,home].map(team => ({team, sections:[{labels:['PTS'], athletes:[
-          {id:'1234',name:team.displayName+' Guard',stats:['24']}
+          {id:'1234',name:team.displayName+' Guard',starter:true,stats:['24']},
+          {id:'1235',name:team.displayName+' Forward',didNotPlay:true,stats:[]}
         ]}]})) }));
     }
     if (route === '/api/games/123456') {
@@ -276,6 +277,10 @@ async function run() {
       await target.evaluate('document.querySelectorAll(".score-card")[1].click()');
       await target.wait('document.activeElement.id === "gameCenter" && Boolean(document.querySelector(".recap"))');
       assert.match(await target.evaluate('document.querySelector("#gameCenter .game-context").textContent'), /Madison Square Garden · New York, NY/);
+      await target.evaluate('document.querySelector(".game-lineups summary").click()');
+      assert.match(await target.evaluate('document.querySelector(".game-lineups").innerText'), /Starters\s+Spurs Guard\s+Did not play\s+Spurs Forward/i);
+      await target.evaluate('selected = games[0]; restoreScoreboard()');
+      await target.wait('selected.id === "123457" && Boolean(document.querySelector(".game-lineups"))');
       await target.evaluate(`scoreInjuryReport = [{ abbreviation:selected.home, injuries:[
         {player:'Test Guard', status:'Out', headshot:'/courtside-mark.svg'},
         {player:'Test Forward', status:'Out', headshot:'data:image/png,invalid'}
